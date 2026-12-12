@@ -209,9 +209,23 @@ function vAccount(){
   <button class="btn o w" data-act="logout">تسجيل الخروج</button></div>`}
 
 // ---------- لوحة التحكم ----------
+const waNum=p=>{let d=String(p).replace(/\D/g,'');if(d.startsWith('00'))d=d.slice(2);if(d.startsWith('0'))d='962'+d.slice(1);return d};
+function customers(){
+  const m={};
+  S.orders.forEach(o=>{
+    const key=(String(o.phone||'').replace(/\D/g,'')||o.uid);
+    const c=m[key]||(m[key]={key,name:o.name,phone:o.phone,count:0,total:0,last:0,orders:[],items:{}});
+    c.orders.push(o);
+    if(o.status==='cancelled')return;
+    c.count++;c.total+=o.total||0;
+    const t=o.createdAt?.seconds||0;if(t>=c.last){c.last=t;c.name=o.name}
+    o.items.forEach(i=>c.items[i.name]=(c.items[i.name]||0)+i.qty);
+  });
+  return Object.values(m).map(c=>({...c,top:Object.entries(c.items).sort((a,b)=>b[1]-a[1]).slice(0,5)})).sort((a,b)=>b.last-a.last);
+}
 const stockOf=id=>S.stock[id];
 function vAdmin(){
-  const tabs=[['orders','الطلبات'],['products','المنتجات'],['edit','إضافة منتج']];
+  const tabs=[['orders','الطلبات'],['customers','الزبائن'],['products','المنتجات'],['edit','إضافة منتج']];
   if(S.isOwner)tabs.push(['admins','المشرفين']);
   const newN=S.orders.filter(o=>o.status==='new').length;
   let body='';
@@ -223,6 +237,15 @@ function vAdmin(){
       <small>${esc(o.phone)} · ${esc(o.address)}</small><div style="font-size:14px">${o.items.map(i=>esc(i.name)+' × '+i.qty).join('<br>')}</div>
       <div class="h"><span>${fx(o.total)}</span><small>${o.createdAt?new Date(o.createdAt.seconds*1000).toLocaleString('ar-JO'):''}</small></div>
       <div class="acts">${o.status==='new'?`<button class="btn" data-act="accept" data-id="${o.id}">قبول الطلب</button><button class="btn o" data-act="setst" data-id="${o.id}|cancelled">رفض</button>`:''}${o.status==='accepted'?`<button class="btn" data-act="setst" data-id="${o.id}|delivered">تم التوصيل</button>`:''}<a class="btn o" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="tel:${esc(o.phone)}">اتصال</a></div></div>`).join(''):'<div class="empty">ما في طلبات هون</div>');
+  }
+  if(S.atab==='customers'){
+    const C=customers().filter(c=>!S.cs||(c.name+' '+c.phone).includes(S.cs.trim()));
+    body=`<div style="height:14px"></div><label class="f">بحث بالاسم أو الرقم<input id="cs" value="${esc(S.cs||'')}"></label>`+
+    (C.length?C.map(c=>{const open=S.openCust===c.key;
+      return `<div class="oc"><div class="h"><span>${esc(c.name)}</span><span class="pr">${fx(c.total)}</span></div>
+      <small>${esc(c.phone)} · ${c.count} طلب · آخر طلب ${c.last?new Date(c.last*1000).toLocaleDateString('ar-JO'):''}</small>
+      <div class="acts"><button class="btn o" data-act="cust" data-id="${esc(c.key)}">${open?'إخفاء التفاصيل':'شو اشترى؟'}</button><a class="btn o" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="tel:${esc(c.phone)}">اتصال</a><a class="btn o" style="display:flex;align-items:center;justify-content:center;text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/${waNum(c.phone)}">واتساب</a></div>
+      ${open?`<div style="font-size:14px;border-top:1px solid var(--line);padding-top:8px"><b>أكثر ما اشترى:</b><br>${c.top.map(([n,q])=>esc(n)+' × '+q).join('<br>')}</div>`+c.orders.map(o=>`<div style="font-size:13px;border-top:1px solid var(--line);padding-top:8px"><div class="h"><small>${o.createdAt?new Date(o.createdAt.seconds*1000).toLocaleDateString('ar-JO'):''}</small><span class="pill ${ST[o.status][1]}">${ST[o.status][0]}</span></div>${o.items.map(i=>esc(i.name)+' × '+i.qty).join('، ')}<br><b>${fx(o.total)}</b></div>`).join(''):''}</div>`}).join(''):'<div class="empty">ما في زبائن بعد</div>');
   }
   if(S.atab==='products'){
     body=`<div style="height:14px"></div>`+(S.P.length?S.P.map(p=>`<div class="ap"><div class="i"><b>${esc(p.name)}</b><br><span class="pr" style="font-size:13px">${fx(p.price)}</span> ${p.soldOut?'<span class="pill c">نفذ</span>':''}</div><input id="q_${p.id}" type="number" inputmode="numeric" min="0" value="${stockOf(p.id)??''}" aria-label="الكمية"><button class="btn s" data-act="saveq" data-id="${p.id}">حفظ</button><button class="btn s o" data-act="editp" data-id="${p.id}">تعديل</button></div>`).join(''):'<div class="empty">ما في منتجات، ضيف أول منتج</div>');
@@ -260,7 +283,7 @@ function nav(){
 
 function render(){
   const ae=document.activeElement;
-  if(ae&&ae.tagName==='INPUT'&&ae.id!=='q'&&ae.id)return; // لا نمسح ما يكتبه المستخدم عند وصول تحديث
+  if(ae&&ae.tagName==='INPUT'&&ae.id!=='q'&&ae.id!=='cs'&&ae.id)return; // لا نمسح ما يكتبه المستخدم عند وصول تحديث
   const keep=document.activeElement&&document.activeElement.id;const sel=document.activeElement?.selectionStart;
   const V={home:vHome,prod:vProd,cart:vCart,login:vLogin,mine:vMine,account:vAccount,admin:vAdmin};
   $('main').innerHTML=(V[S.view]||vHome)();$('nav').innerHTML=nav();
@@ -269,7 +292,7 @@ function render(){
 function go(v){S.view=v;S.msg='';if(v!=='cart')S.done=false;render();window.scrollTo(0,0)}
 
 // ---------- الأحداث ----------
-$('main').addEventListener('input',e=>{if(e.target.id==='q'){S.q=e.target.value;render()}});
+$('main').addEventListener('input',e=>{if(e.target.id==='q'){S.q=e.target.value;render()}if(e.target.id==='cs'){S.cs=e.target.value;render()}});
 document.addEventListener('click',async e=>{
   const t=e.target.closest('[data-act]');if(!t)return;const a=t.dataset.act,id=t.dataset.id;
   try{
@@ -288,6 +311,7 @@ document.addEventListener('click',async e=>{
   if(a==='logout'){await signOut(auth);return go('home')}
   if(a==='atab'){S.atab=id;S.msg='';if(id!=='edit')S.edit=null;return render()}
   if(a==='otab'){S.otab=id;return render()}
+  if(a==='cust'){S.openCust=S.openCust===id?null:id;return render()}
   if(a==='editp'){S.edit=id;S.atab='edit';return render()}
   if(a==='saveq')return saveQty(id);
   if(a==='savep')return saveProduct();
