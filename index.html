@@ -165,7 +165,8 @@ onAuthStateChanged(auth,async u=>{
 function pimg(p,big){return p.img?`<img src="${esc(p.img)}" alt="" loading="lazy" onerror="this.remove()">`+esc((p.name||'?')[0]):esc((p.name||'?')[0])}
 const un=p=>p.unit?`<span class="un">/ ${esc(p.unit)}</span>`:'';
 const onum=o=>'#'+String(o.id||'').slice(-5).toUpperCase();
-const wl=txt=>'https://wa.me/'+waNum(S.set.wa)+(txt?'?text='+encodeURIComponent(txt):'');
+const nums=()=>String(S.set.wa||'').split(/[\n,،]+/).map(x=>x.trim()).filter(Boolean).map(x=>{const m=x.match(/^([+\d][\d\s-]*)\s*(.*)$/);return m?{n:m[1].replace(/[\s-]/g,''),name:m[2].replace(/^[-:]\s*/,'').trim()}:null}).filter(Boolean);
+const wl=(txt,n)=>'https://wa.me/'+waNum(n||(nums()[0]||{}).n||'')+(txt?'?text='+encodeURIComponent(txt):'');
 function card(p){const so=!!p.soldOut;
   return `<button class="card${so?' so':''}" data-act="open" data-id="${p.id}"><div class="img">${pimg(p)}${so?'<span class="tag so">نفذ</span>':(p.oldPrice>p.price?'<span class="tag">عرض</span>':'')}</div><b>${esc(p.name)}</b><div><span class="pr">${fx(p.price)}</span>${un(p)}${p.oldPrice>p.price?`<span class="old">${fx(p.oldPrice)}</span>`:''}</div></button>`}
 
@@ -188,7 +189,7 @@ function vProd(){const p=byId(S.pid);if(!p)return top('المنتج','home')+'<d
   <div><span class="pr" style="font-size:24px">${fx(p.price)}</span>${un(p)}${p.oldPrice>p.price?`<span class="old" style="font-size:14px">${fx(p.oldPrice)}</span>`:''}</div>
   ${p.desc?`<div style="color:var(--mut);line-height:1.6">${esc(p.desc)}</div>`:''}
   ${so?'':`<div class="q"><b>الكمية</b><button data-act="pq" data-id="-1" aria-label="نقص">−</button><b>${S.qty}</b><button class="p" data-act="pq" data-id="1" aria-label="زد">+</button></div>`}
-  <button class="btn" ${so?'disabled':'data-act="add"'}>${so?'نفذ':'أضف للسلة'}</button>${S.set.wa?`<a class="btn o" style="display:flex;align-items:center;justify-content:center;text-decoration:none" target="_blank" rel="noopener" href="${wl('مرحباً، بدي أسأل عن: '+p.name)}">اسأل عن هالمنتج</a>`:''}</div>`}
+  <button class="btn" ${so?'disabled':'data-act="add"'}>${so?'نفذ':'أضف للسلة'}</button>${nums().map((x,i,a)=>`<a class="btn o" style="display:flex;align-items:center;justify-content:center;text-decoration:none" target="_blank" rel="noopener" href="${wl('مرحباً، بدي أسأل عن: '+p.name,x.n)}">اسأل عن هالمنتج${a.length>1?' - '+esc(x.name||x.n):''}</a>`).join('')}</div>`}
 
 function vCart(){const ids=Object.keys(S.cart).filter(id=>byId(id));
   if(S.done)return `<div class="done"><b>وصل طلبك</b>${S.done!==true?'رقم الطلب: <b style="display:inline;font-size:18px;color:var(--mar)">'+esc(S.done)+'</b><br>':''}رح نتواصل معك قريباً لتأكيده.<div style="margin-top:20px"><button class="btn" data-act="go" data-id="home">رجوع للرئيسية</button></div></div>`;
@@ -282,7 +283,7 @@ function vAdmin(){
   }
   if(S.atab==='settings'){const t=S.set;
     body=`<div style="height:14px"></div>
-    <label class="f">رقم واتساب/اتصال المحل (مثال 0791234567)<input id="s_wa" type="tel" inputmode="tel" value="${esc(t.wa||'')}"></label>
+    <label class="f">أرقام المحل: رقم بكل سطر، وممكن تكتب اسم بعده (مثال: 0791234567 أبو أحمد)<textarea id="s_wa" rows="3" style="display:block;margin-top:6px;width:100%;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:10px 14px;font-size:15px;font-family:inherit">${esc(t.wa||'')}</textarea></label>
     <label class="f">الحد الأدنى للطلب بالدينار (0 = بدون)<input id="s_min" inputmode="decimal" value="${esc(t.min||'')}"></label>
     <h3>بانر العروض بالرئيسية</h3>
     <label class="sw"><span>إظهار البانر</span><input id="s_bon" type="checkbox" ${t.bon?'checked':''}></label>
@@ -308,12 +309,12 @@ function nav(){
    b('account','حسابي','<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>');
 }
 
-function fab(){if(!S.set.wa||S.view==='admin')return '';
+function fab(){if(!nums().length||S.view==='admin')return '';
   const ic='<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M9 10h6M9 14h4"/></svg>';
-  return (S.fab?`<a class="w" target="_blank" rel="noopener" href="${wl('مرحباً، بدي أستفسر')}">واتساب</a><a href="tel:${esc(S.set.wa)}">اتصال</a>`:'')+`<button data-act="fab" aria-label="تواصل معنا">${ic}</button>`}
+  const L=nums();return (S.fab?L.map(x=>{const t=L.length>1?' '+esc(x.name||x.n):'';return `<a class="w" target="_blank" rel="noopener" href="${wl('مرحباً، بدي أستفسر',x.n)}">واتساب${t}</a><a href="tel:${esc(x.n)}">اتصال${t}</a>`}).join(''):'')+`<button data-act="fab" aria-label="تواصل معنا">${ic}</button>`}
 function render(){
   const ae=document.activeElement;
-  if(ae&&ae.tagName==='INPUT'&&ae.id!=='q'&&ae.id!=='cs'&&ae.id)return; // لا نمسح ما يكتبه المستخدم عند وصول تحديث
+  if(ae&&(ae.tagName==='INPUT'||ae.tagName==='TEXTAREA')&&ae.id!=='q'&&ae.id!=='cs'&&ae.id)return; // لا نمسح ما يكتبه المستخدم عند وصول تحديث
   const keep=document.activeElement&&document.activeElement.id;const sel=document.activeElement?.selectionStart;
   const V={home:vHome,prod:vProd,cart:vCart,login:vLogin,mine:vMine,account:vAccount,admin:vAdmin};
   $('main').innerHTML=(V[S.view]||vHome)();$('nav').innerHTML=nav();$('fab').innerHTML=fab();
