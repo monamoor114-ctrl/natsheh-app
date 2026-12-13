@@ -253,7 +253,7 @@ function vAdmin(){
     (list.length?list.map(o=>`<div class="oc"><div class="h"><span>${esc(o.name)} <small>${onum(o)}</small></span><span class="pill ${ST[o.status][1]}">${ST[o.status][0]}</span></div>
       <small>${esc(o.phone)} · ${esc(o.address)}</small>${o.note?`<small style="color:var(--mar);font-weight:700">ملاحظة: ${esc(o.note)}</small>`:''}<div style="font-size:14px">${o.items.map(i=>esc(i.name)+' × '+i.qty+(i.unit?' '+esc(i.unit):'')).join('<br>')}</div>
       <div class="h"><span>${fx(o.total)}</span><small>${o.createdAt?new Date(o.createdAt.seconds*1000).toLocaleString('ar-JO'):''}</small></div>
-      <div class="acts">${o.status==='new'?`<button class="btn" data-act="accept" data-id="${o.id}">قبول الطلب</button><button class="btn o" data-act="setst" data-id="${o.id}|cancelled">رفض</button>`:''}${o.status==='accepted'?`<button class="btn" data-act="setst" data-id="${o.id}|delivered">تم التوصيل</button>`:''}<a class="btn o" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="tel:${esc(o.phone)}">اتصال</a></div></div>`).join(''):'<div class="empty">ما في طلبات هون</div>');
+      <div class="acts">${o.status==='new'?`<button class="btn" data-act="accept" data-id="${o.id}">قبول الطلب</button><button class="btn o" data-act="setst" data-id="${o.id}|cancelled">رفض</button>`:''}${o.status==='accepted'?`<button class="btn" data-act="setst" data-id="${o.id}|delivered">تم التوصيل</button>`:''}${o.status==='accepted'||o.status==='delivered'?`<button class="btn o" data-act="cancelord" data-id="${o.id}">إلغاء الطلب</button>`:''}<button class="btn o" data-act="printord" data-id="${o.id}">سند إخراج</button><a class="btn o" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="tel:${esc(o.phone)}">اتصال</a></div></div>`).join(''):'<div class="empty">ما في طلبات هون</div>');
   }
   if(S.atab==='customers'){
     const C=customers().filter(c=>!S.cs||(c.name+' '+c.phone).includes(S.cs.trim()));
@@ -347,6 +347,8 @@ document.addEventListener('click',async e=>{
   if(a==='add'){S.cart[S.pid]=(S.cart[S.pid]||0)+S.qty;saveCart();return go('cart')}
   if(a==='cq'){const[k,d]=id.split('|');const n=(S.cart[k]||0)+Number(d);if(n<1)delete S.cart[k];else S.cart[k]=n;saveCart();return render()}
   if(a==='rmimg'){S.eimg='';$('ip').innerHTML=ipHtml(null);return}
+  if(a==='cancelord')return cancelOrder(id);
+  if(a==='printord')return printOrder(id);
   if(a==='fab'){S.fab=!S.fab;return render()}
   if(a==='reorder'){const o=S.myOrders.find(x=>x.id===id);let n=0;o.items.forEach(i=>{const p=byId(i.id);if(p&&!p.soldOut){S.cart[i.id]=(S.cart[i.id]||0)+i.qty;n++}});saveCart();if(!n)return toast('هالمنتجات غير متوفرة حالياً');return go('cart')}
   if(a==='saveset'){const g=i=>$(i).value.trim();await setDoc(doc(db,'settings','shop'),{wa:g('s_wa'),min:num(g('s_min'))||0,bon:$('s_bon').checked,bt:g('s_bt'),bx:g('s_bx'),bc:g('s_bc'),cl:$('s_cl').value.split('\n').map(x=>x.trim()).filter(Boolean).join('\n')});return toast('انحفظت الإعدادات')}
@@ -400,6 +402,40 @@ async function acceptOrder(id){
     tx.update(doc(db,'orders',id),{status:'accepted'});
   });
   toast('تم قبول الطلب وتحديث المخزون');
+}
+
+async function cancelOrder(id){
+  const o=S.orders.find(x=>x.id===id);if(!o)return;
+  if(!confirm('إلغاء هذا الطلب؟'))return;
+  const back=confirm('إرجاع الكميات للمخزون؟\n(موافق = نعم رجّع، إلغاء = لا)');
+  await runTransaction(db,async tx=>{
+    let snaps=[];
+    if(back){const refs=o.items.map(i=>doc(db,'stock',i.id));snaps=await Promise.all(refs.map(r=>tx.get(r)));
+      snaps.forEach((sn,k)=>{if(!sn.exists())return;const q=(sn.data().qty||0)+o.items[k].qty;tx.update(refs[k],{qty:q});tx.update(doc(db,'products',o.items[k].id),{soldOut:q<=0})})}
+    tx.update(doc(db,'orders',id),{status:'cancelled'});
+  });
+  toast(back?'انلغى الطلب ورجعت الكميات':'انلغى الطلب');
+}
+
+function printOrder(id){
+  const o=S.orders.find(x=>x.id===id);if(!o)return;
+  const d=o.createdAt?new Date(o.createdAt.seconds*1000).toLocaleString('ar-JO'):'';
+  const rows=o.items.map((i,k)=>`<tr><td>${k+1}</td><td>${esc(i.name)}</td><td>${esc(i.unit||'')}</td><td>${i.qty}</td><td>${fx(i.price)}</td><td>${fx(i.price*i.qty)}</td></tr>`).join('');
+  const w=window.open('','_blank');if(!w)return toast('اسمح بالنوافذ المنبثقة للطباعة');
+  w.document.write(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>سند إخراج ${onum(o)}</title>
+<style>body{font-family:Tahoma,Arial,sans-serif;margin:0;padding:18px;color:#222}h1{margin:0;font-size:22px;color:#7A1F2B}h2{margin:2px 0 12px;font-size:18px}
+.h{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #7A1F2B;padding-bottom:8px;margin-bottom:10px}
+.b{border:1px solid #bbb;border-radius:8px;padding:8px 12px;margin-bottom:10px;line-height:1.9;font-size:15px}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{border:1px solid #999;padding:6px;text-align:center}th{background:#f1e6cc}td:nth-child(2){text-align:right}
+.t{margin-top:10px;font-size:18px;font-weight:bold;text-align:left}.sg{display:flex;justify-content:space-between;margin-top:40px;font-size:14px}
+.pb{margin:14px 0;text-align:center}@media print{.pb{display:none}}</style></head><body>
+<div class="h"><div><h1>مؤسسة النتشة للمواد الغذائية</h1><div>عمّان – المقابلين</div></div><div style="text-align:left"><h2>سند إخراج</h2><div>رقم الطلب: <b>${onum(o)}</b></div><div>${d}</div></div></div>
+<div class="b"><b>الزبون:</b> ${esc(o.name)}<br><b>الهاتف:</b> ${esc(o.phone)}<br><b>العنوان:</b> ${esc(o.address)}${o.note?`<br><b>ملاحظة:</b> ${esc(o.note)}`:''}</div>
+<table><thead><tr><th>#</th><th>الصنف</th><th>الوحدة</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th></tr></thead><tbody>${rows}</tbody></table>
+<div class="t">المجموع: ${fx(o.total)}</div>
+<div class="sg"><div>المجهّز: ____________</div><div>المستلم: ____________</div></div>
+<div class="pb"><button onclick="window.print()" style="font-size:18px;padding:10px 30px">طباعة / حفظ PDF</button></div></body></html>`);
+  w.document.close();
 }
 
 async function saveQty(id){
