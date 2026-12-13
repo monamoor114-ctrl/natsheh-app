@@ -227,18 +227,21 @@ function vAccount(){
 
 // ---------- لوحة التحكم ----------
 const waNum=p=>{let d=String(p).replace(/\D/g,'');if(d.startsWith('00'))d=d.slice(2);if(d.startsWith('0'))d='962'+d.slice(1);return d};
+const tiers=()=>String(S.set.tiers||'').split('\n').map(l=>l.trim().match(/^(\d+(?:\.\d+)?)\s*=\s*(\d+(?:\.\d+)?)/)).filter(Boolean).map(x=>({min:+x[1],pct:+x[2]})).sort((a,b)=>b.min-a.min);
+const tierOf=v=>tiers().find(t=>v>=t.min)||null;
 function customers(){
-  const m={};
+  const m={};const now=new Date(),y=now.getFullYear(),mo=now.getMonth();
   S.orders.forEach(o=>{
     const key=(String(o.phone||'').replace(/\D/g,'')||o.uid);
-    const c=m[key]||(m[key]={key,name:o.name,phone:o.phone,count:0,total:0,last:0,orders:[],items:{}});
+    const c=m[key]||(m[key]={key,name:o.name,phone:o.phone,count:0,total:0,last:0,orders:[],items:{},mon:0,prev:0});
     c.orders.push(o);
     if(o.status==='cancelled')return;
     c.count++;c.total+=o.total||0;
-    const t=o.createdAt?.seconds||0;if(t>=c.last){c.last=t;c.name=o.name}
+    const t=o.createdAt?.seconds||0;if(t){const dt=new Date(t*1000),dm=(dt.getFullYear()-y)*12+dt.getMonth()-mo;if(dm===0)c.mon+=o.total||0;else if(dm===-1)c.prev+=o.total||0}
+    if(t>=c.last){c.last=t;c.name=o.name}
     o.items.forEach(i=>c.items[i.name]=(c.items[i.name]||0)+i.qty);
   });
-  return Object.values(m).map(c=>({...c,top:Object.entries(c.items).sort((a,b)=>b[1]-a[1]).slice(0,5)})).sort((a,b)=>b.last-a.last);
+  return Object.values(m).map(c=>({...c,top:Object.entries(c.items).sort((a,b)=>b[1]-a[1]).slice(0,5)})).sort((a,b)=>S.csort==='mon'?b.mon-a.mon:b.last-a.last);
 }
 const stockOf=id=>S.stock[id];
 function vAdmin(){
@@ -257,10 +260,11 @@ function vAdmin(){
   }
   if(S.atab==='customers'){
     const C=customers().filter(c=>!S.cs||(c.name+' '+c.phone).includes(S.cs.trim()));
-    body=`<div style="height:14px"></div><label class="f">بحث بالاسم أو الرقم<input id="cs" value="${esc(S.cs||'')}"></label>`+
+    body=`<div style="height:14px"></div><label class="f">بحث بالاسم أو الرقم<input id="cs" value="${esc(S.cs||'')}"></label><div class="tabs" style="padding-top:0"><button class="chip${S.csort!=='mon'?' on':''}" data-act="csort" data-id="last">الأحدث</button><button class="chip${S.csort==='mon'?' on':''}" data-act="csort" data-id="mon">الأكثر شراءً هالشهر</button></div><div style="height:10px"></div>`+
     (C.length?C.map(c=>{const open=S.openCust===c.key;
       return `<div class="oc"><div class="h"><span>${esc(c.name)}</span><span class="pr">${fx(c.total)}</span></div>
       <small>${esc(c.phone)} · ${c.count} طلب · آخر طلب ${c.last?new Date(c.last*1000).toLocaleDateString('ar-JO'):''}</small>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;font-size:13px"><span class="pill a">هالشهر: ${fx(c.mon)}</span><span class="pill c">الشهر الماضي: ${fx(c.prev)}</span>${(()=>{const t=tierOf(c.mon);return t?`<span class="pill d">يستحق خصم ${t.pct}%</span>`:''})()}</div>
       <div class="acts"><button class="btn o" data-act="cust" data-id="${esc(c.key)}">${open?'إخفاء التفاصيل':'شو اشترى؟'}</button><a class="btn o" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="tel:${esc(c.phone)}">اتصال</a><a class="btn o" style="display:flex;align-items:center;justify-content:center;text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/${waNum(c.phone)}">واتساب</a></div>
       ${open?`<div style="font-size:14px;border-top:1px solid var(--line);padding-top:8px"><b>أكثر ما اشترى:</b><br>${c.top.map(([n,q])=>esc(n)+' × '+q).join('<br>')}</div>`+c.orders.map(o=>`<div style="font-size:13px;border-top:1px solid var(--line);padding-top:8px"><div class="h"><small>${o.createdAt?new Date(o.createdAt.seconds*1000).toLocaleDateString('ar-JO'):''}</small><span class="pill ${ST[o.status][1]}">${ST[o.status][0]}</span></div>${o.items.map(i=>esc(i.name)+' × '+i.qty).join('، ')}<br><b>${fx(o.total)}</b></div>`).join(''):''}</div>`}).join(''):'<div class="empty">ما في زبائن بعد</div>');
   }
@@ -289,6 +293,7 @@ function vAdmin(){
     <label class="f">أرقام المحل: رقم بكل سطر، وممكن تكتب اسم بعده (مثال: 0791234567 أبو أحمد)<textarea id="s_wa" rows="3" style="display:block;margin-top:6px;width:100%;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:10px 14px;font-size:15px;font-family:inherit">${esc(t.wa||'')}</textarea></label>
     <label class="f">الحد الأدنى للطلب بالدينار (0 = بدون)<input id="s_min" inputmode="decimal" value="${esc(t.min||'')}"></label>
     <label class="f">أقسام المنتجات: قسم بكل سطر (بتطلع بالقائمة عند إضافة منتج)<textarea id="s_cl" rows="6" style="display:block;margin-top:6px;width:100%;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:10px 14px;font-size:15px;font-family:inherit">${esc(t.cl||'')}</textarea></label>
+    <label class="f">شرائح الخصم حسب مشتريات الشهر: سطر لكل شريحة بالشكل (المبلغ=النسبة)، مثال: 500=2 يعني فوق 500 د.أ خصم 2%<textarea id="s_tiers" rows="3" style="display:block;margin-top:6px;width:100%;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:10px 14px;font-size:15px;font-family:inherit">${esc(t.tiers||'')}</textarea></label>
     <h3>بانر العروض بالرئيسية</h3>
     <label class="sw"><span>إظهار البانر</span><input id="s_bon" type="checkbox" ${t.bon?'checked':''}></label>
     <label class="f">عنوان البانر<input id="s_bt" value="${esc(t.bt||'')}"></label>
@@ -349,9 +354,10 @@ document.addEventListener('click',async e=>{
   if(a==='rmimg'){S.eimg='';$('ip').innerHTML=ipHtml(null);return}
   if(a==='cancelord')return cancelOrder(id);
   if(a==='printord')return printOrder(id);
+  if(a==='csort'){S.csort=id;return render()}
   if(a==='fab'){S.fab=!S.fab;return render()}
   if(a==='reorder'){const o=S.myOrders.find(x=>x.id===id);let n=0;o.items.forEach(i=>{const p=byId(i.id);if(p&&!p.soldOut){S.cart[i.id]=(S.cart[i.id]||0)+i.qty;n++}});saveCart();if(!n)return toast('هالمنتجات غير متوفرة حالياً');return go('cart')}
-  if(a==='saveset'){const g=i=>$(i).value.trim();await setDoc(doc(db,'settings','shop'),{wa:g('s_wa'),min:num(g('s_min'))||0,bon:$('s_bon').checked,bt:g('s_bt'),bx:g('s_bx'),bc:g('s_bc'),cl:$('s_cl').value.split('\n').map(x=>x.trim()).filter(Boolean).join('\n')});return toast('انحفظت الإعدادات')}
+  if(a==='saveset'){const g=i=>$(i).value.trim();await setDoc(doc(db,'settings','shop'),{wa:g('s_wa'),min:num(g('s_min'))||0,bon:$('s_bon').checked,bt:g('s_bt'),bx:g('s_bx'),bc:g('s_bc'),tiers:$('s_tiers').value.trim(),cl:$('s_cl').value.split('\n').map(x=>x.trim()).filter(Boolean).join('\n')});return toast('انحفظت الإعدادات')}
   if(a==='send')return sendOrder();
   if(a==='google'){await signInWithPopup(auth,new GoogleAuthProvider());return go(cartCount()?'cart':'account')}
   if(a==='login'||a==='signup'){
