@@ -104,6 +104,7 @@ import {getAuth,onAuthStateChanged,signInWithPopup,GoogleAuthProvider,signInWith
 import {getFirestore,collection,doc,getDoc,addDoc,setDoc,updateDoc,deleteDoc,onSnapshot,query,where,orderBy,runTransaction,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const OWNER="monamoor114@gmail.com";
+const NOTIFY_URL=""; // رابط خدمة الإشعارات (Cloudflare Worker) - يتعبّى بعد إنشائها
 const app=initializeApp({
   apiKey:"AIzaSyBzLBylit3P-4GCqFwGe8_BGdRQN0O4n7U",
   authDomain:"natsheh-shop.firebaseapp.com",
@@ -389,6 +390,7 @@ async function sendOrder(){
   if(S.set.min>0&&total<S.set.min){S.msg='الحد الأدنى للطلب '+fx(S.set.min);return render()}
   const note=($('fo')?.value||'').trim();
   const ref=await addDoc(collection(db,'orders'),{uid:S.user.uid,email:S.user.email||'',name:n,phone:p,address:ad,note,items,total,status:'new',createdAt:serverTimestamp()});
+  if(NOTIFY_URL){S.user.getIdToken().then(t=>fetch(NOTIFY_URL,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id:ref.id,t})})).catch(()=>{})}
   S.cart={};saveCart();S.done=onum(ref);render();
 }
 
