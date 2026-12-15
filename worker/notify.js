@@ -1,5 +1,5 @@
-// Cloudflare Worker: يرسل إشعار تيليغرام عند وصول طلب جديد
-// الأسرار (Secrets): BOT_TOKEN ، CHAT_IDS (أرقام المشرفين مفصولة بفاصلة)
+// Cloudflare Worker: يرسل إشعار (ntfy) عند وصول طلب جديد
+// السر (Secret): TOPIC = اسم القناة السرية
 const PROJECT = "natsheh-shop";
 const CORS = {
   "access-control-allow-origin": "https://monamoor114-ctrl.github.io",
@@ -34,14 +34,17 @@ export default {
         `👤 ${v(d, "name")}\n📞 ${v(d, "phone")}\n📍 ${v(d, "address")}\n` +
         (v(d, "note") ? `📝 ${v(d, "note")}\n` : "") +
         `\n${items}\n\n💰 المجموع: ${Number(v(d, "total")).toFixed(2)} د.أ`;
-      const ids = String(env.CHAT_IDS || "").split(",").map(s => s.trim()).filter(Boolean);
-      await Promise.all(ids.map(chat_id =>
-        fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/sendMessage`, {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ chat_id, text }),
-        })
-      ));
+      await fetch("https://ntfy.sh", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          topic: env.TOPIC,
+          title: `طلب جديد #${id.slice(-5).toUpperCase()} - ${Number(v(d, "total")).toFixed(2)} د.أ`,
+          message: text,
+          priority: 5,
+          tags: ["shopping_cart"],
+        }),
+      });
       return new Response("sent", { headers: CORS });
     } catch (e) {
       return new Response("err", { status: 500, headers: CORS });
