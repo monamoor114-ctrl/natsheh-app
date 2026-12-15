@@ -104,7 +104,7 @@ import {getAuth,onAuthStateChanged,signInWithPopup,GoogleAuthProvider,signInWith
 import {getFirestore,collection,doc,getDoc,addDoc,setDoc,updateDoc,deleteDoc,onSnapshot,query,where,orderBy,runTransaction,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const OWNER="monamoor114@gmail.com";
-const NOTIFY_URL=""; // رابط خدمة الإشعارات (Cloudflare Worker) - يتعبّى بعد إنشائها
+const NOTIFY_URL="https://natsheh-notify.monamoor114.workers.dev";
 const app=initializeApp({
   apiKey:"AIzaSyBzLBylit3P-4GCqFwGe8_BGdRQN0O4n7U",
   authDomain:"natsheh-shop.firebaseapp.com",
