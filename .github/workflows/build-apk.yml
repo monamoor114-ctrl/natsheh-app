@@ -126,7 +126,7 @@ jobs:
           cat > tap.py <<'PY'
           import re, subprocess, sys, time
           want = sys.argv[1]
-          for attempt in range(4):
+          for attempt in range(2 if want == 'Wait' else 4):
               subprocess.run(['adb', 'shell', 'uiautomator', 'dump', '/sdcard/u.xml'], capture_output=True)
               xml = subprocess.run(['adb', 'exec-out', 'cat', '/sdcard/u.xml'], capture_output=True).stdout.decode('utf-8', 'ignore')
               for m in re.finditer(r'<node [^>]*>', xml):
@@ -157,6 +157,7 @@ jobs:
             adb shell monkey -p com.natsheh.shop -c android.intent.category.LAUNCHER 1
             sleep 3; adb exec-out screencap -p > shots/0-start.png
             sleep 30; adb exec-out screencap -p > shots/1-home.png
+            python3 tap.py "Wait" || true
             python3 tap.py "حسابي"; sleep 3; adb exec-out screencap -p > shots/2-account.png
             python3 tap.py "تسجيل الدخول"; sleep 3; adb exec-out screencap -p > shots/3-login.png
             python3 tap.py "الدخول بحساب جوجل"; sleep 4; adb exec-out screencap -p > shots/4-google.png
