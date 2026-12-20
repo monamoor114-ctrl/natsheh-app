@@ -151,6 +151,7 @@ jobs:
           script: |
             mkdir -p shots
             adb install -r natsheh.apk
+            adb logcat -G 16M || true
             adb logcat -c
             adb shell monkey -p com.natsheh.shop -c android.intent.category.LAUNCHER 1
             sleep 3; adb exec-out screencap -p > shots/0-start.png
@@ -160,10 +161,15 @@ jobs:
             python3 tap.py "الدخول بحساب جوجل"; sleep 4; adb exec-out screencap -p > shots/4-google.png
             adb shell input keyevent 4; sleep 3; adb exec-out screencap -p > shots/5-back.png
             adb shell input keyevent 4; sleep 3; adb exec-out screencap -p > shots/6-back-again.png
-            adb logcat -d > shots/logcat.txt || true
+            adb logcat -d -v time > shots/logcat.txt || true
+            adb logcat -d -b crash > shots/crash.txt || true
+            adb shell dumpsys activity exit-info com.natsheh.shop > shots/exit.txt || true
       - name: Print results into the log
         if: always()
         run: |
+          echo "== crash =="; cat shots/crash.txt || true
+          echo "== exit-info =="; head -80 shots/exit.txt || true
+          echo "== logcat =="
           grep -a -E "Capacitor|natsheh|FATAL|AndroidRuntime: |ActivityTaskManager|lowmemorykiller|Force|crash|died" shots/logcat.txt | grep -v -E "uiautomator|RuntimeInit|boot image|lock profiling|Shutting down VM|nativeloader" | tail -120 || true
           pip install -q pillow >/dev/null 2>&1 || true
           for f in shots/*.png; do echo "IMG:$f"; python3 -c "import sys,io,base64;from PIL import Image;im=Image.open(sys.argv[1]).convert('RGB');im.thumbnail((420,1000));b=io.BytesIO();im.save(b,'JPEG',quality=70);print(base64.b64encode(b.getvalue()).decode())" "$f"; done
