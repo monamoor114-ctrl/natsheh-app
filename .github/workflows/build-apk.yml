@@ -150,6 +150,7 @@ jobs:
           disable-animations: true
           script: |
             mkdir -p shots
+            sleep 90
             adb install -r natsheh.apk
             adb logcat -G 16M || true
             adb logcat -c
