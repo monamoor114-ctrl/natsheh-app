@@ -1,6 +1,7 @@
 package com.natsheh.shop;
 
 import android.app.AlertDialog;
+import android.graphics.Color;
 import android.os.Bundle;
 import android.print.PrintAttributes;
 import android.print.PrintDocumentAdapter;
@@ -17,6 +18,8 @@ public class MainActivity extends BridgeActivity {
   public void onCreate(Bundle savedInstanceState) {
     super.onCreate(savedInstanceState);
     WebView webView = getBridge().getWebView();
+    // لون كريمي بدل الأبيض لحد ما تفتح الصفحة
+    webView.setBackgroundColor(Color.parseColor("#FFF3DA"));
 
     // طباعة سند الإخراج (أو حفظه PDF) من داخل التطبيق
     webView.addJavascriptInterface(new PrintBridge(), "AndroidPrint");
