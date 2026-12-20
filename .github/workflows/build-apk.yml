@@ -121,6 +121,24 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+      - name: Write tap helper
+        run: |
+          cat > tap.py <<'PY'
+          import re, subprocess, sys, time
+          want = sys.argv[1]
+          for attempt in range(4):
+              subprocess.run(['adb', 'shell', 'uiautomator', 'dump', '/sdcard/u.xml'], capture_output=True)
+              xml = subprocess.run(['adb', 'exec-out', 'cat', '/sdcard/u.xml'], capture_output=True).stdout.decode('utf-8', 'ignore')
+              for m in re.finditer(r'<node [^>]*>', xml):
+                  n = m.group(0)
+                  t = re.search(r' text="([^"]*)"', n); d = re.search(r'content-desc="([^"]*)"', n)
+                  if want in ((t.group(1) if t else '') + ' ' + (d.group(1) if d else '')):
+                      b = list(map(int, re.findall(r'\d+', re.search(r'bounds="([^"]*)"', n).group(1))))
+                      x, y = (b[0] + b[2]) // 2, (b[1] + b[3]) // 2
+                      print('tap', want, x, y); subprocess.run(['adb', 'shell', 'input', 'tap', str(x), str(y)]); sys.exit(0)
+              time.sleep(3)
+          print('NOT FOUND', want)
+          PY
       - name: Run on emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -131,16 +149,22 @@ jobs:
           script: |
             mkdir -p shots
             adb install -r natsheh.apk
-            adb shell wm size
             adb logcat -c
             adb shell monkey -p com.natsheh.shop -c android.intent.category.LAUNCHER 1
-            sleep 4; adb exec-out screencap -p > shots/0-start.png
-            sleep 26; adb exec-out screencap -p > shots/1-home.png
-            adb shell input keyevent 4; sleep 2; adb exec-out screencap -p > shots/2-after-back.png
-            adb shell monkey -p com.natsheh.shop -c android.intent.category.LAUNCHER 1; sleep 12
-            adb shell uiautomator dump /sdcard/ui.xml || true
-            adb pull /sdcard/ui.xml shots/ui.xml || true
+            sleep 3; adb exec-out screencap -p > shots/0-start.png
+            sleep 30; adb exec-out screencap -p > shots/1-home.png
+            python3 tap.py "حسابي"; sleep 3; adb exec-out screencap -p > shots/2-account.png
+            python3 tap.py "تسجيل الدخول"; sleep 3; adb exec-out screencap -p > shots/3-login.png
+            python3 tap.py "الدخول بحساب جوجل"; sleep 4; adb exec-out screencap -p > shots/4-google.png
+            adb shell input keyevent 4; sleep 3; adb exec-out screencap -p > shots/5-back.png
+            adb shell input keyevent 4; sleep 3; adb exec-out screencap -p > shots/6-back-again.png
             adb logcat -d > shots/logcat.txt || true
+      - name: Print results into the log
+        if: always()
+        run: |
+          grep -i -E "Capacitor/Console|chromium|AndroidRuntime|FATAL" shots/logcat.txt | grep -v -i "verbose" | tail -60 || true
+          pip install -q pillow >/dev/null 2>&1 || true
+          for f in shots/*.png; do echo "IMG:$f"; python3 -c "import sys,io,base64;from PIL import Image;im=Image.open(sys.argv[1]).convert('RGB');im.thumbnail((420,1000));b=io.BytesIO();im.save(b,'JPEG',quality=70);print(base64.b64encode(b.getvalue()).decode())" "$f"; done
       - uses: actions/upload-artifact@v5
         if: always()
         with:
