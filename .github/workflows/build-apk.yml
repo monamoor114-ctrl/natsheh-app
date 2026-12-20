@@ -1,0 +1,148 @@
+name: Build Android APK
+
+# بيبني نسخة أندرويد (APK) من نفس index.html اللي على الرابط، بدون ما يغيّر الرابط نفسه.
+on:
+  push:
+    branches: [ main ]
+    paths-ignore: [ 'worker/**', 'README.md' ]
+  workflow_dispatch:
+    inputs:
+      smoke:
+        description: 'جرّب النسخة على جوال وهمي وصوّر الشاشة'
+        type: boolean
+        default: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android-app
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      # التطبيق بياخد نفس صفحة الرابط
+      - name: Copy the web app
+        run: |
+          mkdir -p www
+          cp ../index.html www/index.html
+
+      - name: Install npm dependencies
+        run: npm install --legacy-peer-deps
+
+      # دخول جوجل: الإضافة بتنضاف بس لما يكون ملف google-services.json موجود (بدونه التطبيق بيوقع)
+      - name: Install Google sign-in plugin
+        run: |
+          if [ -f google-services.json ]; then
+            npm install @capacitor-firebase/authentication@8.6.0 --legacy-peer-deps
+          else
+            echo "::warning::google-services.json مش موجود، النسخة بتنبني بدون دخول جوجل"
+          fi
+
+      - name: Create Android project
+        run: |
+          npx cap add android
+          npx cap sync android
+
+      - name: Google sign-in native config
+        run: |
+          if [ -f google-services.json ]; then
+            cp google-services.json android/app/google-services.json
+            printf '\next {\n    rgcfaIncludeGoogle = true\n}\n' >> android/variables.gradle
+          fi
+
+      - name: Apply native code, icons and splash
+        run: |
+          cp native-overrides/MainActivity.java android/app/src/main/java/com/natsheh/shop/MainActivity.java
+          cp -r res/. android/app/src/main/res/
+          sed -i 's#<style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">#&\n        <item name="windowSplashScreenBackground">\#FFF3DA</item>#' android/app/src/main/res/values/styles.xml
+          cat android/app/src/main/res/values/styles.xml
+
+      - name: Set version from run number
+        run: |
+          sed -i "s/versionCode [0-9]*/versionCode ${{ github.run_number }}/" android/app/build.gradle
+          sed -i "s/versionName \"[^\"]*\"/versionName \"1.0.${{ github.run_number }}\"/" android/app/build.gradle
+          grep -n "versionCode\|versionName" android/app/build.gradle
+
+      # مفتاح توقيع ثابت: كل نسخة جديدة بتركب كتحديث فوق القديمة، وبصمته مسجلة بـ Firebase لدخول جوجل
+      - name: Use fixed signing key
+        run: |
+          base64 -d debug-keystore.base64.txt > android/app/natsheh-debug.keystore
+          cat >> android/app/build.gradle <<'GRADLE'
+
+          android {
+              signingConfigs {
+                  debug {
+                      storeFile file('natsheh-debug.keystore')
+                      storePassword 'android'
+                      keyAlias 'androiddebugkey'
+                      keyPassword 'android'
+                  }
+              }
+          }
+          GRADLE
+
+      - name: Build APK
+        run: |
+          chmod +x android/gradlew
+          cd android && ./gradlew assembleDebug --no-daemon
+
+      - name: Show signing fingerprint
+        run: |
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          $BT/apksigner verify --print-certs android/app/build/outputs/apk/debug/app-debug.apk | grep -i "SHA-256\|SHA-1"
+          mkdir -p ../out && cp android/app/build/outputs/apk/debug/app-debug.apk ../out/natsheh.apk
+
+      - uses: actions/upload-artifact@v5
+        with:
+          name: natsheh-apk
+          path: out/natsheh.apk
+
+  # تجربة اختيارية: بيركّب النسخة على جوال وهمي وبيصوّر الشاشة
+  smoke:
+    needs: build
+    if: github.event_name == 'workflow_dispatch' && inputs.smoke
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          name: natsheh-apk
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Run on emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          script: |
+            mkdir -p shots
+            adb install -r natsheh.apk
+            adb shell wm size
+            adb logcat -c
+            adb shell monkey -p com.natsheh.shop -c android.intent.category.LAUNCHER 1
+            sleep 4; adb exec-out screencap -p > shots/0-start.png
+            sleep 26; adb exec-out screencap -p > shots/1-home.png
+            adb shell input keyevent 4; sleep 2; adb exec-out screencap -p > shots/2-after-back.png
+            adb shell monkey -p com.natsheh.shop -c android.intent.category.LAUNCHER 1; sleep 12
+            adb shell uiautomator dump /sdcard/ui.xml || true
+            adb pull /sdcard/ui.xml shots/ui.xml || true
+            adb logcat -d > shots/logcat.txt || true
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: smoke-shots
+          path: shots/

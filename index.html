@@ -91,6 +91,15 @@ h3{margin:18px 16px 10px;font-size:17px;font-weight:800}
 .bn{margin:16px 16px 0;border-radius:20px;background:linear-gradient(135deg,#F7C531,#E39B00);padding:18px;color:#4A0F18;display:block;width:calc(100% - 32px);text-align:start;border:0}
 .bn h2{margin:0 0 4px;font-size:21px;font-weight:800}.bn span{font-size:14px;font-weight:700}
 .un{font-size:12px;color:var(--mut);font-weight:500;margin-inline-start:4px}
+.native .hd,.native .top{padding-top:calc(20px + var(--safe-area-inset-top,env(safe-area-inset-top,0px)))}
+#pv{position:fixed;inset:0;z-index:70;background:#fff;color:#222;overflow:auto;padding:18px;font-family:Tahoma,Arial,sans-serif}
+#pv h1{margin:0;font-size:22px;color:#7A1F2B}#pv h2{margin:2px 0 12px;font-size:18px}
+#pv .h{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #7A1F2B;padding-bottom:8px;margin-bottom:10px}
+#pv .b{border:1px solid #bbb;border-radius:8px;padding:8px 12px;margin-bottom:10px;line-height:1.9;font-size:15px}
+#pv table{width:100%;border-collapse:collapse;font-size:14px}#pv th,#pv td{border:1px solid #999;padding:6px;text-align:center}#pv th{background:#f1e6cc}#pv td:nth-child(2){text-align:right}
+#pv .t{margin-top:10px;font-size:18px;font-weight:bold;text-align:left}#pv .sg{display:flex;justify-content:space-between;margin-top:40px;font-size:14px}
+#pv .pb{margin:14px 0;display:flex;gap:10px;justify-content:center}#pv .pb button{font-size:17px;padding:10px 22px;border-radius:10px;border:1px solid #7A1F2B;background:#7A1F2B;color:#fff;font-family:inherit}#pv .pb button.o{background:#fff;color:#7A1F2B}
+@media print{body>*:not(#pv){display:none!important}#pv{position:static;overflow:visible;padding:0}#pv .pb{display:none}}
 .toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#2B1A12;color:#FFF3DA;padding:10px 18px;border-radius:12px;font-size:14px;z-index:60;max-width:90%}
 </style>
 </head>
@@ -101,7 +110,7 @@ h3{margin:18px 16px 10px;font-size:17px;font-weight:800}
 <nav class="nav" id="nav"></nav>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import {getAuth,onAuthStateChanged,signInWithPopup,GoogleAuthProvider,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {getAuth,onAuthStateChanged,signInWithPopup,signInWithCredential,GoogleAuthProvider,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {getFirestore,collection,doc,getDoc,addDoc,setDoc,updateDoc,deleteDoc,onSnapshot,query,where,orderBy,runTransaction,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const OWNER="monamoor114@gmail.com";
@@ -115,6 +124,20 @@ const app=initializeApp({
   appId:"1:531070643788:web:a92ed29245bca349e20ee9"
 });
 const auth=getAuth(app), db=getFirestore(app);
+// نسخة الأندرويد (التطبيق المركّب على الجوال). على الرابط العادي هاد كله ما بيشتغل.
+const NATIVE=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
+if(NATIVE){document.documentElement.classList.add('native');
+  const bars=()=>{try{const SB=window.Capacitor.Plugins.SystemBars;if(!SB)return;
+    const top=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--safe-area-inset-top'))||0;
+    SB.setStyle({bar:'StatusBar',style:top>0?'DARK':'LIGHT'});SB.setStyle({bar:'NavigationBar',style:'LIGHT'})}catch(_){}};
+  [300,1500,4000].forEach(t=>setTimeout(bars,t))}
+async function googleSignIn(){
+  if(!NATIVE)return signInWithPopup(auth,new GoogleAuthProvider());
+  if(!(window.Capacitor.isPluginAvailable&&window.Capacitor.isPluginAvailable('FirebaseAuthentication')))throw {code:'native-google-off'};
+  const r=await window.Capacitor.Plugins.FirebaseAuthentication.signInWithGoogle({skipNativeAuth:true});
+  const tk=r&&r.credential&&r.credential.idToken;if(!tk)throw {code:'auth/internal-error'};
+  return signInWithCredential(auth,GoogleAuthProvider.credential(tk));
+}
 
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -370,7 +393,13 @@ document.addEventListener('click',async e=>{
   if(a==='reorder'){const o=S.myOrders.find(x=>x.id===id);let n=0;o.items.forEach(i=>{const p=byId(i.id);if(p&&!p.soldOut){S.cart[i.id]=(S.cart[i.id]||0)+i.qty;n++}});saveCart();if(!n)return toast('هالمنتجات غير متوفرة حالياً');return go('cart')}
   if(a==='saveset'){const g=i=>$(i).value.trim();await setDoc(doc(db,'settings','shop'),{wa:g('s_wa'),min:num(g('s_min'))||0,bon:$('s_bon').checked,bt:g('s_bt'),bx:g('s_bx'),bc:g('s_bc'),tiers:$('s_tiers').value.trim(),cl:$('s_cl').value.split('\n').map(x=>x.trim()).filter(Boolean).join('\n')});return toast('انحفظت الإعدادات')}
   if(a==='send')return sendOrder();
-  if(a==='google'){await signInWithPopup(auth,new GoogleAuthProvider());return go(cartCount()?'cart':'account')}
+  if(a==='google'){
+    try{await googleSignIn()}
+    catch(err){const c=String((err&&(err.code||err.message))||'');
+      if(c==='native-google-off'){S.msg='الدخول بحساب جوجل لسا مش جاهز بهالنسخة، ادخل بالإيميل هسه';return render()}
+      if(NATIVE&&/cancel|12501|popup-closed/i.test(c))return;
+      throw err}
+    return go(cartCount()?'cart':'account')}
   if(a==='login'||a==='signup'){
     const em=$('le').value.trim(),pw=$('lp').value;
     try{a==='login'?await signInWithEmailAndPassword(auth,em,pw):await createUserWithEmailAndPassword(auth,em,pw);return go(cartCount()?'cart':'account')}
@@ -437,6 +466,7 @@ async function cancelOrder(id){
 
 function printOrder(id){
   const o=S.orders.find(x=>x.id===id);if(!o)return;
+  if(NATIVE)return printNative(o);
   const d=o.createdAt?new Date(o.createdAt.seconds*1000).toLocaleString('ar-JO'):'';
   const rows=o.items.map((i,k)=>`<tr><td>${k+1}</td><td>${esc(i.name)}</td><td>${esc(i.unit||'')}</td><td>${i.qty}</td><td>${fx(i.price)}</td><td>${fx(i.price*i.qty)}</td></tr>`).join('');
   const w=window.open('','_blank');if(!w)return toast('اسمح بالنوافذ المنبثقة للطباعة');
@@ -455,6 +485,30 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{border:1px solid 
 <div class="pb"><button onclick="window.print()" style="font-size:18px;padding:10px 30px">طباعة / حفظ PDF</button></div></body></html>`);
   w.document.close();
 }
+
+function printNative(o){
+  const d=o.createdAt?new Date(o.createdAt.seconds*1000).toLocaleString('ar-JO'):'';
+  const rows=o.items.map((i,k)=>`<tr><td>${k+1}</td><td>${esc(i.name)}</td><td>${esc(i.unit||'')}</td><td>${i.qty}</td><td>${fx(i.price)}</td><td>${fx(i.price*i.qty)}</td></tr>`).join('');
+  $('pv')?.remove();const w=document.createElement('div');w.id='pv';w.setAttribute('dir','rtl');
+  w.innerHTML=`<div class="pb"><button data-pv="print">طباعة / حفظ PDF</button><button class="o" data-pv="close">رجوع</button></div>
+<div class="h"><div><h1>مؤسسة النتشة للمواد الغذائية</h1><div>عمّان – المقابلين</div></div><div style="text-align:left"><h2>سند إخراج</h2><div>رقم الطلب: <b>${onum(o)}</b></div><div>${d}</div></div></div>
+<div class="b"><b>الزبون:</b> ${esc(o.name)}<br><b>الهاتف:</b> ${esc(o.phone)}<br><b>العنوان:</b> ${esc(o.address)}${o.note?`<br><b>ملاحظة:</b> ${esc(o.note)}`:''}</div>
+<table><thead><tr><th>#</th><th>الصنف</th><th>الوحدة</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th></tr></thead><tbody>${rows}</tbody></table>
+<div class="t">المجموع: ${fx(o.total)}</div>
+<div class="sg"><div>المجهّز: ____________</div><div>المستلم: ____________</div></div>`;
+  w.addEventListener('click',e=>{const b=e.target.closest('[data-pv]');if(!b)return;
+    if(b.dataset.pv==='close')return w.remove();
+    if(window.AndroidPrint)window.AndroidPrint.print('سند إخراج '+onum(o));else window.print()});
+  document.body.appendChild(w);w.scrollTop=0;
+}
+// زر الرجوع تبع الجوال بنسخة الأندرويد
+window.natshehBack=()=>{
+  if($('pv')){$('pv').remove();return true}
+  if(S.fab){S.fab=false;render();return true}
+  if(S.view==='login'){go(cartCount()?'cart':'home');return true}
+  if(S.view!=='home'){go('home');return true}
+  return false;
+};
 
 async function saveQty(id){
   const q=parseInt($('q_'+id).value,10);if(!(q>=0)){return toast('اكتب كمية صحيحة')}
