@@ -472,6 +472,7 @@ document.addEventListener('click',async e=>{
     catch(err){const c=String((err&&(err.code||err.message))||'');
       if(c==='native-google-off'){S.msg='الدخول بحساب جوجل لسا مش جاهز بهالنسخة، ادخل بالإيميل هسه';return render()}
       if(NATIVE&&/cancel|12501|popup-closed/i.test(c))return;
+      if(NATIVE&&/no credentials/i.test(c)){S.msg='ما لقيت حساب جوجل على هالجوال، ضيف حسابك من إعدادات الجوال وجرّب مرة ثانية';return render()}
       throw err}
     return go(cartCount()?'cart':'account')}
   if(a==='login'||a==='signup'){
