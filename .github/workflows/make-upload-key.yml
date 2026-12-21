@@ -20,11 +20,10 @@ jobs:
       - name: Create the key (only if it doesn't exist yet)
         env:
           PW: ${{ secrets.UPLOAD_KEY_PASSWORD }}
-          ALL_SECRETS: ${{ toJSON(secrets) }}
         run: |
           if [ -f android-app/natsheh-upload.p12 ]; then echo "::error::المفتاح موجود من قبل، ما انعمل مفتاح جديد"; exit 1; fi
           if [ -z "$PW" ]; then
-            echo "أسماء الـ secrets الموجودة (الأسماء بس، بدون القيم):"; echo "$ALL_SECRETS" | jq -r 'keys[]' | sed 's/^/  - [/; s/$/]/'
+            echo "check: password-set=${{ secrets.UPLOAD_KEY_PASSWORD != '' }} token-set=${{ secrets.GITHUB_TOKEN != '' }} actor=${{ github.actor }} triggering=${{ github.triggering_actor }}"
             echo "::error::ما لقيت UPLOAD_KEY_PASSWORD بإعدادات المشروع (Secrets and variables > Actions)"; exit 1; fi
           if [ ${#PW} -lt 12 ]; then echo "::error::كلمة السر بـ UPLOAD_KEY_PASSWORD لازم تكون 12 حرف أو أكثر"; exit 1; fi
           keytool -genkeypair -keystore android-app/natsheh-upload.p12 -storetype PKCS12 \
