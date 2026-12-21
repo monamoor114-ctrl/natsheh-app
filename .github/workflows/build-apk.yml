@@ -15,6 +15,8 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      HAS_UPLOAD_KEY: ${{ secrets.UPLOAD_KEY_PASSWORD != '' }}
     defaults:
       run:
         working-directory: android-app
@@ -109,6 +111,42 @@ jobs:
         with:
           name: natsheh-apk
           path: out/natsheh.apk
+
+      # ===== نسخة Google Play (AAB) موقّعة بمفتاح الرفع. المفتاح محمي بكلمة سر محفوظة بـ GitHub Secrets بس =====
+      - name: Build release AAB for Google Play
+        if: env.HAS_UPLOAD_KEY == 'true' && hashFiles('android-app/natsheh-upload.p12') != ''
+        env:
+          UPLOAD_KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
+        run: |
+          cp natsheh-upload.p12 android/app/natsheh-upload.p12
+          cat >> android/app/build.gradle <<'GRADLE'
+
+          android {
+              signingConfigs {
+                  release {
+                      storeFile file('natsheh-upload.p12')
+                      storeType 'pkcs12'
+                      storePassword System.getenv('UPLOAD_KEY_PASSWORD')
+                      keyAlias 'natsheh-upload'
+                      keyPassword System.getenv('UPLOAD_KEY_PASSWORD')
+                  }
+              }
+              buildTypes {
+                  release {
+                      signingConfig signingConfigs.release
+                  }
+              }
+          }
+          GRADLE
+          cd android && ./gradlew bundleRelease --no-daemon
+          cd .. && mkdir -p ../out && cp android/app/build/outputs/bundle/release/app-release.aab ../out/natsheh-play.aab
+          keytool -printcert -jarfile ../out/natsheh-play.aab | grep -i "SHA1\|SHA256" || true
+
+      - uses: actions/upload-artifact@v5
+        if: env.HAS_UPLOAD_KEY == 'true' && hashFiles('android-app/natsheh-upload.p12') != ''
+        with:
+          name: natsheh-play-aab
+          path: out/natsheh-play.aab
 
   # تجربة اختيارية: بيركّب النسخة على جوال وهمي وبيصوّر الشاشة
   smoke:
