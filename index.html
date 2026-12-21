@@ -292,7 +292,7 @@ const onum=o=>'#'+String(o.id||'').slice(-5).toUpperCase();
 const nums=()=>String(S.set.wa||'').split(/[\n,،]+/).map(x=>x.trim()).filter(Boolean).map(x=>{const m=x.match(/^([+\d][\d\s-]*)\s*(.*)$/);return m?{n:m[1].replace(/[\s-]/g,''),name:m[2].replace(/^[-:]\s*/,'').trim()}:null}).filter(Boolean);
 const wl=(txt,n)=>'https://wa.me/'+waNum(n||(nums()[0]||{}).n||'')+(txt?'?text='+encodeURIComponent(txt):'');
 function card(p){const so=!!p.soldOut;
-  return `<button class="card${so?' so':''}" data-act="open" data-id="${p.id}"><div class="img">${pimg(p)}${so?`<span class="tag so">${T('نفذ')}</span>`:(p.oldPrice>p.price?`<span class="tag">${T('عرض')}</span>`:'')}${!so&&p.left>0?`<span class="tag lw">${T('باقي')} ${p.left}</span>`:''}</div><b>${esc(PN(p))}</b><div><span class="pr">${fx(p.price)}</span>${un(p)}${p.oldPrice>p.price?`<span class="old">${fx(p.oldPrice)}</span>`:''}</div></button>`}
+  return `<button class="card${so?' so':''}" data-act="open" data-id="${p.id}"><div class="img">${pimg(p)}${so?`<span class="tag so">${T('نفذ')}</span>`:(p.oldPrice>p.price?`<span class="tag">${T('عرض')}</span>`:'')}${!so&&p.left>0?`<span class="tag lw">${T('باقي')} ${p.left}</span>`:''}</div><b dir="auto">${esc(PN(p))}</b><div><span class="pr">${fx(p.price)}</span>${un(p)}${p.oldPrice>p.price?`<span class="old">${fx(p.oldPrice)}</span>`:''}</div></button>`}
 
 const allCats=()=>[...new Set([...String(S.set.cl||'').split('\n').map(x=>x.trim()).filter(Boolean),...S.P.map(p=>p.cat).filter(Boolean)])];
 function cats(){return ['الكل','عروض',...new Set(S.P.map(p=>p.cat).filter(Boolean))]}
@@ -303,16 +303,16 @@ function vHome(){
   return `<div class="hd"><button class="lg" data-act="lang">${LANG==='en'?'عربي':'English'}</button><small>${T('أهلاً بك في')}</small><b>${T('مؤسسة النتشة للمواد الغذائية')}</b><input id="q" aria-label="${T('ابحث عن منتج')}" placeholder="${T('ابحث عن منتج')}" value="${esc(S.q)}"></div>
   ${S.set.bon&&S.set.bt&&!S.q?`<button class="bn" data-act="cat" data-id="${esc(S.set.bc||'الكل')}"><h2>${esc(S.set.bt)}</h2><span>${esc(S.set.bx||'')}</span></button>`:''}
   ${S.cat==='الكل'&&!S.q&&feat.length?`<h3>${T('منتجات مميزة')}</h3><div class="grid">${feat.slice(0,4).map(card).join('')}</div>`:''}
-  <h3>${T('الأقسام')}</h3><div class="chips">${cats().map(c=>`<button class="chip${c===S.cat?' on':''}" data-act="cat" data-id="${esc(c)}">${esc(T(c))}</button>`).join('')}</div>
+  <h3>${T('الأقسام')}</h3><div class="chips">${cats().map(c=>`<button class="chip${c===S.cat?' on':''}" data-act="cat" data-id="${esc(c)}" dir="auto">${esc(T(c))}</button>`).join('')}</div>
   <h3>${T('المنتجات')}</h3>${!S.ready?`<div class="empty">${T('جاري التحميل...')}</div>`:`<div class="grid" id="grid">${r.length?r.map(card).join(''):`<div class="empty" style="grid-column:1/-1">${T('ما في منتجات')}</div>`}</div>`}
   <div class="msg">${esc(S.msg)}</div>`}
 
 const top=(t,back)=>`<div class="top">${back?`<button aria-label="${T('رجوع')}" data-act="go" data-id="${back}"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>`:''}${t}</div>`;
 
 function vProd(){const p=byId(S.pid);if(!p)return top(T('المنتج'),'home')+`<div class="empty">${T('المنتج غير متوفر')}</div>`;const so=!!p.soldOut;
-  return `${top(T('تفاصيل المنتج'),'home')}<div class="big">${pimg(p)}</div><div class="pd"><h2>${esc(PN(p))}</h2><span class="st${so?' so':p.left>0?' lw':''}">${so?T('نفذ'):p.left>0?(LANG==='en'?'Only '+p.left+' left':'باقي '+p.left+' بس'):T('متوفر')}</span>
+  return `${top(T('تفاصيل المنتج'),'home')}<div class="big">${pimg(p)}</div><div class="pd"><h2 dir="auto">${esc(PN(p))}</h2><span class="st${so?' so':p.left>0?' lw':''}">${so?T('نفذ'):p.left>0?(LANG==='en'?'Only '+p.left+' left':'باقي '+p.left+' بس'):T('متوفر')}</span>
   <div><span class="pr" style="font-size:24px">${fx(p.price)}</span>${un(p)}${p.oldPrice>p.price?`<span class="old" style="font-size:14px">${fx(p.oldPrice)}</span>`:''}</div>
-  ${p.desc?`<div style="color:var(--mut);line-height:1.6">${esc(p.desc)}</div>`:''}
+  ${p.desc?`<div dir="auto" style="color:var(--mut);line-height:1.6">${esc(p.desc)}</div>`:''}
   ${so?'':`<div class="q"><b>${T('الكمية')}</b><button data-act="pq" data-id="-1" aria-label="${T('نقص')}">−</button><b>${S.qty}</b><button class="p" data-act="pq" data-id="1" aria-label="${T('زد')}">+</button></div>`}
   <button class="btn" ${so?'disabled':'data-act="add"'}>${so?T('نفذ'):T('أضف للسلة')}</button>${nums().map((x,i,a)=>`<a class="btn o" style="display:flex;align-items:center;justify-content:center;text-decoration:none" target="_blank" rel="noopener" href="${wl(T('مرحباً، بدي أسأل عن: ')+PN(p),x.n)}">${T('اسأل عن هالمنتج')}${a.length>1?' - '+esc(x.name||x.n):''}</a>`).join('')}</div>`}
 
@@ -321,7 +321,7 @@ function vCart(){const ids=Object.keys(S.cart).filter(id=>byId(id));
   if(!ids.length)return top(T('السلة'))+`<div class="empty">${T('السلة فاضية، ضيف منتجات من الرئيسية')}</div>`;
   const t=ids.reduce((a,k)=>a+S.cart[k]*byId(k).price,0);
   const v=id=>esc(localStorage.getItem('f_'+id)||'');
-  return `${top(T('السلة'))}<div style="height:14px"></div>${ids.map(k=>{const p=byId(k);return `<div class="row"><div class="img">${pimg(p)}</div><div class="i"><b>${esc(PN(p))}</b><div class="pr">${fx(p.price)}${un(p)}</div></div><div class="q"><button data-act="cq" data-id="${k}|-1" aria-label="${T('نقص')}">−</button><b>${S.cart[k]}</b><button class="p" data-act="cq" data-id="${k}|1" aria-label="${T('زد')}">+</button></div></div>`}).join('')}
+  return `${top(T('السلة'))}<div style="height:14px"></div>${ids.map(k=>{const p=byId(k);return `<div class="row"><div class="img">${pimg(p)}</div><div class="i"><b dir="auto">${esc(PN(p))}</b><div class="pr">${fx(p.price)}${un(p)}</div></div><div class="q"><button data-act="cq" data-id="${k}|-1" aria-label="${T('نقص')}">−</button><b>${S.cart[k]}</b><button class="p" data-act="cq" data-id="${k}|1" aria-label="${T('زد')}">+</button></div></div>`}).join('')}
   <h3>${T('بيانات التوصيل')}</h3>
   <label class="f">${T('الاسم أو اسم المحل')}<input id="fn" value="${v('n')}"></label>
   <label class="f">${T('رقم الهاتف')}<input id="fp" type="tel" inputmode="tel" value="${v('p')}"></label>
