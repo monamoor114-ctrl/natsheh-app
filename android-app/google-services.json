@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "531070643788",
+    "project_id": "natsheh-shop",
+    "storage_bucket": "natsheh-shop.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:531070643788:android:83e24d5a05f65b3ce20ee9",
+        "android_client_info": {
+          "package_name": "com.natsheh.shop"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "531070643788-s6dq1fffasfku46hkob2hofkq8op765b.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.natsheh.shop",
+            "certificate_hash": "f911f9def0adbc8e48e00a6ca13d9e18fac8b819"
+          }
+        },
+        {
+          "client_id": "531070643788-k9eojogs5d9eo0812rl0un30o9t59jmj.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCexi9xz5e4RzeldYaV-K0gLZCNCoOczwc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "531070643788-k9eojogs5d9eo0812rl0un30o9t59jmj.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
