@@ -22,6 +22,7 @@ jobs:
           PW: ${{ secrets.UPLOAD_KEY_PASSWORD }}
         run: |
           if [ -f android-app/natsheh-upload.p12 ]; then echo "::error::المفتاح موجود من قبل، ما انعمل مفتاح جديد"; exit 1; fi
+          if [ -z "$PW" ]; then echo "::error::ما لقيت UPLOAD_KEY_PASSWORD بإعدادات المشروع (Secrets and variables > Actions)"; exit 1; fi
           if [ ${#PW} -lt 12 ]; then echo "::error::كلمة السر بـ UPLOAD_KEY_PASSWORD لازم تكون 12 حرف أو أكثر"; exit 1; fi
           keytool -genkeypair -keystore android-app/natsheh-upload.p12 -storetype PKCS12 \
             -storepass:env PW -keypass:env PW -alias natsheh-upload -keyalg RSA -keysize 2048 -validity 10000 \
