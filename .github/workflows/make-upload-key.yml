@@ -1,0 +1,36 @@
+name: Make Google Play upload key
+
+# مرة وحدة بس: بيعمل مفتاح رفع Google Play محمي بكلمة السر اللي حطها صاحب التطبيق بـ GitHub Secrets
+# (UPLOAD_KEY_PASSWORD)، وبيحفظ الملف المحمي بالمشروع. كلمة السر ما بتنطبع بأي مكان.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  make-key:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+      - name: Create the key (only if it doesn't exist yet)
+        env:
+          PW: ${{ secrets.UPLOAD_KEY_PASSWORD }}
+        run: |
+          if [ -f android-app/natsheh-upload.p12 ]; then echo "::error::المفتاح موجود من قبل، ما انعمل مفتاح جديد"; exit 1; fi
+          if [ ${#PW} -lt 12 ]; then echo "::error::كلمة السر بـ UPLOAD_KEY_PASSWORD لازم تكون 12 حرف أو أكثر"; exit 1; fi
+          keytool -genkeypair -keystore android-app/natsheh-upload.p12 -storetype PKCS12 \
+            -storepass:env PW -keypass:env PW -alias natsheh-upload -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=Natsheh Foodstuff, O=Natsheh, L=Amman, C=JO"
+          keytool -list -v -keystore android-app/natsheh-upload.p12 -storepass:env PW | grep -E "SHA1:|SHA256:"
+      - name: Save the protected key file in the project
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add android-app/natsheh-upload.p12
+          git commit -m "Add password-protected Google Play upload key"
+          git push
