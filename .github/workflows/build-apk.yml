@@ -168,7 +168,7 @@ jobs:
             adb shell input keyevent 4; sleep 3; adb exec-out screencap -p > shots/6-back-again.png
             adb shell monkey -p com.natsheh.shop -c android.intent.category.LAUNCHER 1; sleep 15
             python3 tap.py "English"; sleep 8; adb exec-out screencap -p > shots/7-en-home.png
-            python3 tap.py "Snickers" || python3 tap.py "سنيكرز"; sleep 3; adb exec-out screencap -p > shots/8-en-product.png
+            python3 tap.py "سنيكرز"; sleep 3; adb exec-out screencap -p > shots/8-en-product.png
             python3 tap.py "Add to cart"; sleep 3; adb exec-out screencap -p > shots/9-en-cart.png
             python3 tap.py "Account"; sleep 3; adb exec-out screencap -p > shots/10-en-account.png
             python3 tap.py "Language"; sleep 8; adb exec-out screencap -p > shots/11-back-to-arabic.png

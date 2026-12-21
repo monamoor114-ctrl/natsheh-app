@@ -106,7 +106,7 @@ h3{margin:18px 16px 10px;font-size:17px;font-weight:800}
 #pv .pb{margin:14px 0;display:flex;gap:10px;justify-content:center}#pv .pb button{font-size:17px;padding:10px 22px;border-radius:10px;border:1px solid #7A1F2B;background:#7A1F2B;color:#fff;font-family:inherit}#pv .pb button.o{background:#fff;color:#7A1F2B}
 @media print{body>*:not(#pv){display:none!important}#pv{position:static;overflow:visible;padding:0}#pv .pb{display:none}}
 .hd{position:relative}.lg{position:absolute;top:calc(14px + var(--safe-area-inset-top,0px));inset-inline-end:14px;border:1px solid #F6D9A0;background:transparent;color:#FFF3DA;border-radius:999px;height:30px;padding:0 12px;font-size:13px;font-weight:700}
-.hd small{padding-inline-end:84px}
+.hd small,.hd b{display:block;padding-inline-end:80px}
 [dir=ltr] .top button svg{transform:scaleX(-1)}
 .toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#2B1A12;color:#FFF3DA;padding:10px 18px;border-radius:12px;font-size:14px;z-index:60;max-width:90%}
 </style>
@@ -238,6 +238,7 @@ const EN={'د.أ':'JOD','أهلاً بك في':'Welcome to','مؤسسة النت
 'ما لقيت حساب جوجل على هالجوال، ضيف حسابك من إعدادات الجوال وجرّب مرة ثانية':'No Google account found on this phone. Add one in the phone settings and try again.',
 'حبة':'piece','كرتونة':'carton','كيلو':'kg','علبة':'box','كيس':'bag','دزينة':'dozen'};
 const T=s=>LANG==='en'&&EN[s]||s;
+const PN=p=>(LANG==='en'&&p&&p.nameEn)||(p&&p.name)||'';
 const fx=v=>Number(v).toFixed(2)+' '+T('د.أ');
 const num=v=>{const n=parseFloat(String(v).replace(',','.'));return isFinite(n)?n:NaN};
 
@@ -285,20 +286,20 @@ onAuthStateChanged(auth,async u=>{
 
 // ---------- الواجهة ----------
 const PH='<span class="ph"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 32a10 10 0 1 0 20 0a10 10 0 1 0-20 0"/><path d="M22 32L8 22v20zM42 32l14-10v20z"/><path d="M27 27q5 5 10 0M27 37q5-5 10 0"/></svg></span>';
-function pimg(p){return PH+(p&&p.img?`<img src="${esc(p.img)}" alt="${esc(p.name)}" loading="lazy" onerror="this.remove()">`:'')}
+function pimg(p){return PH+(p&&p.img?`<img src="${esc(p.img)}" alt="${esc(PN(p))}" loading="lazy" onerror="this.remove()">`:'')}
 const un=p=>p.unit?`<span class="un">/ ${esc(T(p.unit))}</span>`:'';
 const onum=o=>'#'+String(o.id||'').slice(-5).toUpperCase();
 const nums=()=>String(S.set.wa||'').split(/[\n,،]+/).map(x=>x.trim()).filter(Boolean).map(x=>{const m=x.match(/^([+\d][\d\s-]*)\s*(.*)$/);return m?{n:m[1].replace(/[\s-]/g,''),name:m[2].replace(/^[-:]\s*/,'').trim()}:null}).filter(Boolean);
 const wl=(txt,n)=>'https://wa.me/'+waNum(n||(nums()[0]||{}).n||'')+(txt?'?text='+encodeURIComponent(txt):'');
 function card(p){const so=!!p.soldOut;
-  return `<button class="card${so?' so':''}" data-act="open" data-id="${p.id}"><div class="img">${pimg(p)}${so?`<span class="tag so">${T('نفذ')}</span>`:(p.oldPrice>p.price?`<span class="tag">${T('عرض')}</span>`:'')}${!so&&p.left>0?`<span class="tag lw">${T('باقي')} ${p.left}</span>`:''}</div><b>${esc(p.name)}</b><div><span class="pr">${fx(p.price)}</span>${un(p)}${p.oldPrice>p.price?`<span class="old">${fx(p.oldPrice)}</span>`:''}</div></button>`}
+  return `<button class="card${so?' so':''}" data-act="open" data-id="${p.id}"><div class="img">${pimg(p)}${so?`<span class="tag so">${T('نفذ')}</span>`:(p.oldPrice>p.price?`<span class="tag">${T('عرض')}</span>`:'')}${!so&&p.left>0?`<span class="tag lw">${T('باقي')} ${p.left}</span>`:''}</div><b>${esc(PN(p))}</b><div><span class="pr">${fx(p.price)}</span>${un(p)}${p.oldPrice>p.price?`<span class="old">${fx(p.oldPrice)}</span>`:''}</div></button>`}
 
 const allCats=()=>[...new Set([...String(S.set.cl||'').split('\n').map(x=>x.trim()).filter(Boolean),...S.P.map(p=>p.cat).filter(Boolean)])];
 function cats(){return ['الكل','عروض',...new Set(S.P.map(p=>p.cat).filter(Boolean))]}
 
 function vHome(){
   const feat=S.P.filter(p=>p.featured&&!p.soldOut);
-  let r=S.P.filter(p=>(S.cat==='الكل'||(S.cat==='عروض'?p.oldPrice>p.price:p.cat===S.cat))&&(p.name||'').includes(S.q.trim()));
+  let r=S.P.filter(p=>(S.cat==='الكل'||(S.cat==='عروض'?p.oldPrice>p.price:p.cat===S.cat))&&((p.name||'')+' '+(p.nameEn||'').toLowerCase()).includes(S.q.trim().toLowerCase()));
   return `<div class="hd"><button class="lg" data-act="lang">${LANG==='en'?'عربي':'English'}</button><small>${T('أهلاً بك في')}</small><b>${T('مؤسسة النتشة للمواد الغذائية')}</b><input id="q" aria-label="${T('ابحث عن منتج')}" placeholder="${T('ابحث عن منتج')}" value="${esc(S.q)}"></div>
   ${S.set.bon&&S.set.bt&&!S.q?`<button class="bn" data-act="cat" data-id="${esc(S.set.bc||'الكل')}"><h2>${esc(S.set.bt)}</h2><span>${esc(S.set.bx||'')}</span></button>`:''}
   ${S.cat==='الكل'&&!S.q&&feat.length?`<h3>${T('منتجات مميزة')}</h3><div class="grid">${feat.slice(0,4).map(card).join('')}</div>`:''}
@@ -309,18 +310,18 @@ function vHome(){
 const top=(t,back)=>`<div class="top">${back?`<button aria-label="${T('رجوع')}" data-act="go" data-id="${back}"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>`:''}${t}</div>`;
 
 function vProd(){const p=byId(S.pid);if(!p)return top(T('المنتج'),'home')+`<div class="empty">${T('المنتج غير متوفر')}</div>`;const so=!!p.soldOut;
-  return `${top(T('تفاصيل المنتج'),'home')}<div class="big">${pimg(p)}</div><div class="pd"><h2>${esc(p.name)}</h2><span class="st${so?' so':p.left>0?' lw':''}">${so?T('نفذ'):p.left>0?(LANG==='en'?'Only '+p.left+' left':'باقي '+p.left+' بس'):T('متوفر')}</span>
+  return `${top(T('تفاصيل المنتج'),'home')}<div class="big">${pimg(p)}</div><div class="pd"><h2>${esc(PN(p))}</h2><span class="st${so?' so':p.left>0?' lw':''}">${so?T('نفذ'):p.left>0?(LANG==='en'?'Only '+p.left+' left':'باقي '+p.left+' بس'):T('متوفر')}</span>
   <div><span class="pr" style="font-size:24px">${fx(p.price)}</span>${un(p)}${p.oldPrice>p.price?`<span class="old" style="font-size:14px">${fx(p.oldPrice)}</span>`:''}</div>
   ${p.desc?`<div style="color:var(--mut);line-height:1.6">${esc(p.desc)}</div>`:''}
   ${so?'':`<div class="q"><b>${T('الكمية')}</b><button data-act="pq" data-id="-1" aria-label="${T('نقص')}">−</button><b>${S.qty}</b><button class="p" data-act="pq" data-id="1" aria-label="${T('زد')}">+</button></div>`}
-  <button class="btn" ${so?'disabled':'data-act="add"'}>${so?T('نفذ'):T('أضف للسلة')}</button>${nums().map((x,i,a)=>`<a class="btn o" style="display:flex;align-items:center;justify-content:center;text-decoration:none" target="_blank" rel="noopener" href="${wl(T('مرحباً، بدي أسأل عن: ')+p.name,x.n)}">${T('اسأل عن هالمنتج')}${a.length>1?' - '+esc(x.name||x.n):''}</a>`).join('')}</div>`}
+  <button class="btn" ${so?'disabled':'data-act="add"'}>${so?T('نفذ'):T('أضف للسلة')}</button>${nums().map((x,i,a)=>`<a class="btn o" style="display:flex;align-items:center;justify-content:center;text-decoration:none" target="_blank" rel="noopener" href="${wl(T('مرحباً، بدي أسأل عن: ')+PN(p),x.n)}">${T('اسأل عن هالمنتج')}${a.length>1?' - '+esc(x.name||x.n):''}</a>`).join('')}</div>`}
 
 function vCart(){const ids=Object.keys(S.cart).filter(id=>byId(id));
   if(S.done)return `<div class="done"><b>${T('وصل طلبك')}</b>${S.done!==true?T('رقم الطلب: ')+'<b style="display:inline;font-size:18px;color:var(--mar)">'+esc(S.done)+'</b><br>':''}${T('رح نتواصل معك قريباً لتأكيده.')}<div style="margin-top:20px"><button class="btn" data-act="go" data-id="home">${T('رجوع للرئيسية')}</button></div></div>`;
   if(!ids.length)return top(T('السلة'))+`<div class="empty">${T('السلة فاضية، ضيف منتجات من الرئيسية')}</div>`;
   const t=ids.reduce((a,k)=>a+S.cart[k]*byId(k).price,0);
   const v=id=>esc(localStorage.getItem('f_'+id)||'');
-  return `${top(T('السلة'))}<div style="height:14px"></div>${ids.map(k=>{const p=byId(k);return `<div class="row"><div class="img">${pimg(p)}</div><div class="i"><b>${esc(p.name)}</b><div class="pr">${fx(p.price)}${un(p)}</div></div><div class="q"><button data-act="cq" data-id="${k}|-1" aria-label="${T('نقص')}">−</button><b>${S.cart[k]}</b><button class="p" data-act="cq" data-id="${k}|1" aria-label="${T('زد')}">+</button></div></div>`}).join('')}
+  return `${top(T('السلة'))}<div style="height:14px"></div>${ids.map(k=>{const p=byId(k);return `<div class="row"><div class="img">${pimg(p)}</div><div class="i"><b>${esc(PN(p))}</b><div class="pr">${fx(p.price)}${un(p)}</div></div><div class="q"><button data-act="cq" data-id="${k}|-1" aria-label="${T('نقص')}">−</button><b>${S.cart[k]}</b><button class="p" data-act="cq" data-id="${k}|1" aria-label="${T('زد')}">+</button></div></div>`}).join('')}
   <h3>${T('بيانات التوصيل')}</h3>
   <label class="f">${T('الاسم أو اسم المحل')}<input id="fn" value="${v('n')}"></label>
   <label class="f">${T('رقم الهاتف')}<input id="fp" type="tel" inputmode="tel" value="${v('p')}"></label>
@@ -399,6 +400,7 @@ function vAdmin(){
     const p=S.edit?byId(S.edit):null;const v=(k,d='')=>esc(p?.[k]??d);
     body=`<div style="height:14px"></div>
     <label class="f">اسم المنتج<input id="e_name" data-for="${S.edit||'new'}" value="${v('name')}"></label>
+    <label class="f">الاسم بالإنجليزي (اختياري، للي بيستعمل التطبيق بالإنجليزي)<input id="e_nameEn" dir="ltr" value="${v('nameEn')}"></label>
     <label class="f">القسم<select id="e_catsel"><option value="">اختر القسم</option>${allCats().map(c=>`<option ${c===p?.cat?'selected':''}>${esc(c)}</option>`).join('')}<option value="__new">+ قسم جديد</option></select></label>
     <label class="f" id="e_catw" style="display:none">اسم القسم الجديد<input id="e_cat"></label>
     <label class="f">السعر (د.أ)<input id="e_price" inputmode="decimal" value="${v('price')}"></label>
@@ -461,7 +463,7 @@ function render(){
   const keep=document.activeElement&&document.activeElement.id;const sel=document.activeElement?.selectionStart;
   const V={home:vHome,prod:vProd,cart:vCart,login:vLogin,mine:vMine,account:vAccount,admin:vAdmin};
   // نحافظ على اللي انكتب بنموذج المنتج إذا وصل تحديث وهو بيختار صورة
-  const EF=['e_name','e_catsel','e_cat','e_price','e_old','e_unit','e_qty','e_low','e_desc'],en=$('e_name');
+  const EF=['e_name','e_nameEn','e_catsel','e_cat','e_price','e_old','e_unit','e_qty','e_low','e_desc'],en=$('e_name');
   const draft=(en&&S.view==='admin'&&S.atab==='edit'&&en.dataset.for===(S.edit||'new'))?{v:EF.map(i=>$(i)?.value),f:$('e_feat')?.checked,w:$('e_catw')?.style.display}:null;
   $('main').dir=(S.view==='admin'||LANG!=='en')?'rtl':'ltr';
   $('main').innerHTML=(V[S.view]||vHome)();
@@ -629,7 +631,7 @@ async function saveProduct(){
   const name=$('e_name').value.trim(),price=num($('e_price').value),old=num($('e_old').value),qty=linked?(Number(stockOf(cur.id))||0):parseInt($('e_qty').value,10);
   const low=parseInt($('e_low').value,10);
   if(!name||!(price>0)||!(qty>=0)){S.msg='اكتب الاسم والسعر والكمية';return render()}
-  const data={name,cat:$('e_catsel').value==='__new'?$('e_cat').value.trim():$('e_catsel').value,price,oldPrice:old>price?old:0,unit:$('e_unit').value,img:S.eimg!==undefined?S.eimg:(S.edit?(byId(S.edit)?.img||''):''),desc:$('e_desc').value.trim(),featured:$('e_feat').checked,active:true,lowAt:low>0?low:0};
+  const data={name,nameEn:($('e_nameEn')?.value||'').trim(),cat:$('e_catsel').value==='__new'?$('e_cat').value.trim():$('e_catsel').value,price,oldPrice:old>price?old:0,unit:$('e_unit').value,img:S.eimg!==undefined?S.eimg:(S.edit?(byId(S.edit)?.img||''):''),desc:$('e_desc').value.trim(),featured:$('e_feat').checked,active:true,lowAt:low>0?low:0};
   Object.assign(data,lowState(qty,data));
   let id=S.edit;
   if(id)await updateDoc(doc(db,'products',id),data);
