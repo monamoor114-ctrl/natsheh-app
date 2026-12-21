@@ -166,6 +166,12 @@ jobs:
             python3 tap.py "الدخول بحساب جوجل"; sleep 4; adb exec-out screencap -p > shots/4-google.png
             adb shell input keyevent 4; sleep 3; adb exec-out screencap -p > shots/5-back.png
             adb shell input keyevent 4; sleep 3; adb exec-out screencap -p > shots/6-back-again.png
+            adb shell monkey -p com.natsheh.shop -c android.intent.category.LAUNCHER 1; sleep 15
+            python3 tap.py "English"; sleep 8; adb exec-out screencap -p > shots/7-en-home.png
+            python3 tap.py "Snickers" || python3 tap.py "سنيكرز"; sleep 3; adb exec-out screencap -p > shots/8-en-product.png
+            python3 tap.py "Add to cart"; sleep 3; adb exec-out screencap -p > shots/9-en-cart.png
+            python3 tap.py "Account"; sleep 3; adb exec-out screencap -p > shots/10-en-account.png
+            python3 tap.py "Language"; sleep 8; adb exec-out screencap -p > shots/11-back-to-arabic.png
             adb logcat -d -v time > shots/logcat.txt || true
             adb logcat -d -b crash > shots/crash.txt || true
             adb shell dumpsys activity exit-info com.natsheh.shop > shots/exit.txt || true
