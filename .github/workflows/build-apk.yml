@@ -180,6 +180,11 @@ jobs:
               time.sleep(3)
           print('NOT FOUND', want)
           PY
+      - name: Make a throwaway sign-up for the test
+        run: |
+          R=$(openssl rand -hex 6)
+          echo "SU_EMAIL=smoke-$R@example.com" >> $GITHUB_ENV
+          echo "SU_PASS=Smk$(openssl rand -hex 8)" >> $GITHUB_ENV
       - name: Run on emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -202,6 +207,9 @@ jobs:
             python3 tap.py "حسابي"; sleep 3; adb exec-out screencap -p > shots/2-account.png
             python3 tap.py "تسجيل الدخول"; sleep 3; adb exec-out screencap -p > shots/3-login.png
             python3 tap.py "الدخول بحساب جوجل"; sleep 4; adb exec-out screencap -p > shots/4-google.png
+            python3 tap.py "الإيميل"; adb shell input text "$SU_EMAIL"; python3 tap.py "كلمة السر"; adb shell input text "$SU_PASS"; adb exec-out screencap -p > shots/4b-filled.png
+            python3 tap.py "حساب جديد"; sleep 6; adb exec-out screencap -p > shots/4c-after-signup.png
+            python3 tap.py "تسجيل الخروج"; sleep 3
             adb shell input keyevent 4; sleep 3; adb exec-out screencap -p > shots/5-back.png
             adb shell input keyevent 4; sleep 3; adb exec-out screencap -p > shots/6-back-again.png
             adb shell monkey -p com.natsheh.shop -c android.intent.category.LAUNCHER 1; sleep 15
@@ -213,6 +221,13 @@ jobs:
             adb logcat -d -v time > shots/logcat.txt || true
             adb logcat -d -b crash > shots/crash.txt || true
             adb shell dumpsys activity exit-info com.natsheh.shop > shots/exit.txt || true
+      - name: Delete the throwaway test account
+        if: always()
+        run: |
+          K=$(grep -o 'apiKey:"[^"]*"' index.html 2>/dev/null | head -1 | cut -d'"' -f2)
+          [ -z "$K" ] && { curl -sSL https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/index.html -o /tmp/i.html; K=$(grep -o 'apiKey:"[^"]*"' /tmp/i.html | head -1 | cut -d'"' -f2); }
+          T=$(curl -sS -X POST "https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=$K" -H 'content-type: application/json' -H "Referer: https://monamoor114-ctrl.github.io/" --data "{\"email\":\"$SU_EMAIL\",\"password\":\"$SU_PASS\",\"returnSecureToken\":true}" | jq -r '.idToken // empty')
+          if [ -n "$T" ]; then echo "signup worked, deleting test account"; curl -sS -X POST "https://identitytoolkit.googleapis.com/v1/accounts:delete?key=$K" -H 'content-type: application/json' -H "Referer: https://monamoor114-ctrl.github.io/" --data "{\"idToken\":\"$T\"}" >/dev/null; else echo "signup account not found"; fi
       - name: Print results into the log
         if: always()
         run: |
