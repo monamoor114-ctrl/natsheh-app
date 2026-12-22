@@ -11,6 +11,10 @@ on:
         description: 'جرّب النسخة على جوال وهمي وصوّر الشاشة'
         type: boolean
         default: false
+      store:
+        description: 'صوّر شاشات للمتجر (مع التجربة)'
+        type: boolean
+        default: false
 
 jobs:
   build:
@@ -180,6 +184,26 @@ jobs:
               time.sleep(3)
           print('NOT FOUND', want)
           PY
+      - name: Store screenshots script
+        run: |
+          cat > store.sh <<'SH'
+          [ "$STORE" = "true" ] || exit 0
+          mkdir -p store
+          adb shell wm size 1080x1920; adb shell wm density 420; sleep 3
+          adb shell am force-stop com.natsheh.shop
+          adb shell monkey -p com.natsheh.shop -c android.intent.category.LAUNCHER 1; sleep 35
+          python3 tap.py "Wait" || true
+          adb exec-out screencap -p > store/1-home.png
+          python3 tap.py "عروض"; sleep 4; adb exec-out screencap -p > store/2-offers.png
+          python3 tap.py "الرئيسية"; sleep 3
+          python3 tap.py "سنيكرز"; sleep 4; adb exec-out screencap -p > store/3-product.png
+          python3 tap.py "أضف للسلة"; sleep 3
+          python3 tap.py "السلة"; sleep 4; adb exec-out screencap -p > store/4-cart.png
+          python3 tap.py "English"; sleep 10; python3 tap.py "Wait" || true; adb exec-out screencap -p > store/5-en-home.png
+          python3 tap.py "Language"; sleep 2
+          adb shell am force-stop com.natsheh.shop; adb shell pm clear com.natsheh.shop
+          adb shell wm size reset; adb shell wm density reset; sleep 3
+          SH
       - name: Make a throwaway sign-up for the test
         run: |
           R=$(openssl rand -hex 6)
@@ -187,6 +211,8 @@ jobs:
           echo "SU_PASS=Smk$(openssl rand -hex 8)" >> $GITHUB_ENV
       - name: Run on emulator
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          STORE: ${{ inputs.store }}
         with:
           api-level: 34
           target: google_apis
@@ -199,6 +225,7 @@ jobs:
             sleep 90
             adb install -r natsheh.apk
             adb logcat -G 16M || true
+            sh store.sh
             adb logcat -c
             adb shell monkey -p com.natsheh.shop -c android.intent.category.LAUNCHER 1
             sleep 3; adb exec-out screencap -p > shots/0-start.png
@@ -236,6 +263,7 @@ jobs:
           echo "== logcat =="
           grep -a -E "Capacitor|natsheh|FATAL|AndroidRuntime: |ActivityTaskManager|lowmemorykiller|Force|crash|died" shots/logcat.txt | grep -v -E "uiautomator|RuntimeInit|boot image|lock profiling|Shutting down VM|nativeloader" | tail -120 || true
           pip install -q pillow >/dev/null 2>&1 || true
+          for f in store/*.png; do [ -f "$f" ] || continue; echo "STOREIMG:$f"; python3 -c "import sys,io,base64;from PIL import Image;im=Image.open(sys.argv[1]).convert('RGB');b=io.BytesIO();im.save(b,'JPEG',quality=90);e=base64.b64encode(b.getvalue()).decode();[print('STOREPART:'+e[i:i+30000]) for i in range(0,len(e),30000)];print('STOREEND')" "$f"; done
           for f in shots/*.png; do echo "IMG:$f"; python3 -c "import sys,io,base64;from PIL import Image;im=Image.open(sys.argv[1]).convert('RGB');im.thumbnail((420,1000));b=io.BytesIO();im.save(b,'JPEG',quality=70);print(base64.b64encode(b.getvalue()).decode())" "$f"; done
       - uses: actions/upload-artifact@v5
         if: always()
