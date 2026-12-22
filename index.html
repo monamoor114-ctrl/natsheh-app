@@ -119,7 +119,7 @@ h3{margin:18px 16px 10px;font-size:17px;font-weight:800}
 <nav class="nav" id="nav"></nav>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import {getAuth,onAuthStateChanged,signInWithPopup,signInWithCredential,GoogleAuthProvider,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {getAuth,onAuthStateChanged,signInWithPopup,signInWithCredential,GoogleAuthProvider,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut,deleteUser} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {getFirestore,collection,doc,getDoc,addDoc,setDoc,updateDoc,deleteDoc,onSnapshot,query,where,orderBy,runTransaction,serverTimestamp,writeBatch} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const OWNER="monamoor114@gmail.com";
@@ -230,7 +230,7 @@ const EN={'د.أ':'JOD','أهلاً بك في':'Welcome to','مؤسسة النت
 'تسجيل الدخول':'Sign in','الدخول بحساب جوجل':'Sign in with Google','أو بالإيميل':'Or with email','الإيميل':'Email','كلمة السر (6 أحرف على الأقل)':'Password (at least 6 characters)',
 'دخول':'Sign in','حساب جديد':'New account','المشرفين لازم يدخلوا بحساب جوجل.':'Admins must sign in with Google.',
 'جديد':'New','قيد التجهيز':'Preparing','تم التوصيل':'Delivered','ملغي':'Cancelled','طلباتي':'My orders','ملاحظة: ':'Note: ','اطلب نفس الطلب':'Order again','ما في طلبات بعد':'No orders yet',
-'حسابي':'Account','ما سجلت دخول':'You are not signed in','لوحة التحكم':'Control panel','تسجيل الخروج':'Sign out','الرئيسية':'Home','التحكم':'Admin',
+'حسابي':'Account','ما سجلت دخول':'You are not signed in','لوحة التحكم':'Control panel','تسجيل الخروج':'Sign out','حذف حسابي':'Delete my account','سياسة الخصوصية':'Privacy policy','أكيد بدك تحذف حسابك؟ ما بتقدر ترجعه. طلباتك القديمة بتضل محفوظة عند المؤسسة للحسابات.':'Delete your account? This cannot be undone. Your past orders stay with the store for its accounting records.','انحذف حسابك.':'Your account was deleted.','لأمان حسابك: اطلع وادخل من جديد، وبعدين اضغط حذف حسابي مرة ثانية':'For your security, sign out and sign in again, then tap Delete my account again.','ما زبط الحذف، جرّب مرة ثانية':'Could not delete the account, please try again.','الرئيسية':'Home','التحكم':'Admin',
 'واتساب':'WhatsApp','اتصال':'Call','تواصل معنا':'Contact us','مرحباً، بدي أستفسر':'Hello, I have a question','اللغة':'Language',
 'تعذر تحميل المنتجات':'Could not load products','هالمنتجات غير متوفرة حالياً':'These products are not available now','صار خطأ: ':'Something went wrong: ',
 'تأكد من الإيميل وكلمة السر':'Check your email and password','هالإيميل إله حساب من قبل، اضغط دخول':'This email already has an account. Tap Sign in.','كلمة السر لازم تكون 6 أحرف أو أكثر':'Password must be at least 6 characters','الإيميل مش مكتوب صح':'The email is not written correctly','في مشكلة بالإنترنت، جرّب مرة ثانية':'Network problem, please try again','عبّي الاسم والهاتف والعنوان':'Please fill in name, phone and address',
@@ -348,7 +348,8 @@ function vAccount(){
   if(!S.user)return `${top(T('حسابي'))}<div class="empty">${T('ما سجلت دخول')}</div><div class="pad" style="display:flex;flex-direction:column;gap:12px"><button class="btn w" data-act="go" data-id="login">${T('تسجيل الدخول')}</button>${lgb}</div>`;
   return `${top(T('حسابي'))}<div class="pad" style="padding-top:16px;display:flex;flex-direction:column;gap:12px"><div style="font-weight:700;word-break:break-all">${esc(S.user.email)}</div>
   ${S.isAdmin?`<button class="btn w" data-act="go" data-id="admin">${T('لوحة التحكم')}</button>`:`<button class="btn w" data-act="go" data-id="mine">${T('طلباتي')}</button>`}
-  ${lgb}<button class="btn o w" data-act="logout">${T('تسجيل الخروج')}</button></div>`}
+  ${lgb}<button class="btn o w" data-act="logout">${T('تسجيل الخروج')}</button>
+  ${S.isAdmin?'':`<div class="msg">${esc(S.msg)}</div><button class="btn o w" style="color:#b3261e;border-color:#b3261e" data-act="delacc">${T('حذف حسابي')}</button><a href="https://monamoor114-ctrl.github.io/natsheh-app/privacy.html" target="_blank" rel="noopener" style="text-align:center;font-size:13px;color:var(--mut)">${T('سياسة الخصوصية')}</a>`}</div>`}
 
 // ---------- لوحة التحكم ----------
 const waNum=p=>{let d=String(p).replace(/\D/g,'');if(d.startsWith('00'))d=d.slice(2);if(d.startsWith('0'))d='962'+d.slice(1);return d};
@@ -512,6 +513,10 @@ document.addEventListener('click',async e=>{
     catch(err){const c=String(err&&err.code||'');
       S.msg=T(c.includes('email-already-in-use')?'هالإيميل إله حساب من قبل، اضغط دخول':c.includes('weak-password')?'كلمة السر لازم تكون 6 أحرف أو أكثر':c.includes('invalid-email')?'الإيميل مش مكتوب صح':c.includes('network')?'في مشكلة بالإنترنت، جرّب مرة ثانية':'تأكد من الإيميل وكلمة السر');return render()}}
   if(a==='logout'){await signOut(auth);return go('home')}
+  if(a==='delacc'){if(!auth.currentUser||S.isAdmin)return;
+    if(!confirm(T('أكيد بدك تحذف حسابك؟ ما بتقدر ترجعه. طلباتك القديمة بتضل محفوظة عند المؤسسة للحسابات.')))return;
+    try{await deleteUser(auth.currentUser);Object.keys(localStorage).filter(k=>k.startsWith('f_')).forEach(k=>localStorage.removeItem(k));S.msg='';alert(T('انحذف حسابك.'));return go('home')}
+    catch(err){S.msg=T(String(err&&err.code||'').includes('requires-recent-login')?'لأمان حسابك: اطلع وادخل من جديد، وبعدين اضغط حذف حسابي مرة ثانية':'ما زبط الحذف، جرّب مرة ثانية');return render()}}
   if(a==='atab'){S.atab=id;S.msg='';S.eimg=undefined;if(id!=='edit')S.edit=null;return render()}
   if(a==='otab'){S.otab=id;return render()}
   if(a==='cust'){S.openCust=S.openCust===id?null:id;return render()}
