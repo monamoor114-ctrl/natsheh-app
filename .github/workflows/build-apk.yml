@@ -195,11 +195,12 @@ jobs:
           python3 tap.py "Wait" || true
           adb exec-out screencap -p > store/1-home.png
           python3 tap.py "عروض"; sleep 4; adb exec-out screencap -p > store/2-offers.png
-          python3 tap.py "الرئيسية"; sleep 3
+          python3 tap.py "الكل"; sleep 3
           python3 tap.py "سنيكرز"; sleep 4; adb exec-out screencap -p > store/3-product.png
           python3 tap.py "أضف للسلة"; sleep 3
           python3 tap.py "السلة"; sleep 4; adb exec-out screencap -p > store/4-cart.png
-          python3 tap.py "English"; sleep 10; python3 tap.py "Wait" || true; adb exec-out screencap -p > store/5-en-home.png
+          python3 tap.py "الرئيسية"; sleep 3; python3 tap.py "English"; sleep 12; python3 tap.py "Wait" || true; adb exec-out screencap -p > store/5-en-home.png
+          python3 tap.py "Snickers"; sleep 4; adb exec-out screencap -p > store/6-en-product.png
           python3 tap.py "Language"; sleep 2
           adb shell am force-stop com.natsheh.shop; adb shell pm clear com.natsheh.shop
           adb shell wm size reset; adb shell wm density reset; sleep 3
