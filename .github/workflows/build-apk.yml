@@ -19,6 +19,8 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     env:
       HAS_UPLOAD_KEY: ${{ secrets.UPLOAD_KEY_PASSWORD != '' }}
     defaults:
@@ -151,6 +153,16 @@ jobs:
         with:
           name: natsheh-play-aab
           path: out/natsheh-play.aab
+
+      - name: Put the Play file on a download link
+        if: env.HAS_UPLOAD_KEY == 'true' && hashFiles('android-app/natsheh-upload.p12') != '' && github.ref == 'refs/heads/main'
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view play-aab >/dev/null 2>&1 || gh release create play-aab --title "نسخة جوجل بلاي" --notes "آخر نسخة موقّعة لرفعها على Google Play" --latest=false
+          gh release upload play-aab out/natsheh-play.aab --clobber
+          gh release edit play-aab --notes "آخر نسخة موقّعة لرفعها على Google Play. رقم النسخة (versionCode): ${{ github.run_number }}"
 
   # تجربة اختيارية: بيركّب النسخة على جوال وهمي وبيصوّر الشاشة
   smoke:
