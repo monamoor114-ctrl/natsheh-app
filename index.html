@@ -233,7 +233,7 @@ const EN={'د.أ':'JOD','أهلاً بك في':'Welcome to','مؤسسة النت
 'حسابي':'Account','ما سجلت دخول':'You are not signed in','لوحة التحكم':'Control panel','تسجيل الخروج':'Sign out','الرئيسية':'Home','التحكم':'Admin',
 'واتساب':'WhatsApp','اتصال':'Call','تواصل معنا':'Contact us','مرحباً، بدي أستفسر':'Hello, I have a question','اللغة':'Language',
 'تعذر تحميل المنتجات':'Could not load products','هالمنتجات غير متوفرة حالياً':'These products are not available now','صار خطأ: ':'Something went wrong: ',
-'تأكد من الإيميل وكلمة السر':'Check your email and password','عبّي الاسم والهاتف والعنوان':'Please fill in name, phone and address',
+'تأكد من الإيميل وكلمة السر':'Check your email and password','هالإيميل إله حساب من قبل، اضغط دخول':'This email already has an account. Tap Sign in.','كلمة السر لازم تكون 6 أحرف أو أكثر':'Password must be at least 6 characters','الإيميل مش مكتوب صح':'The email is not written correctly','في مشكلة بالإنترنت، جرّب مرة ثانية':'Network problem, please try again','عبّي الاسم والهاتف والعنوان':'Please fill in name, phone and address',
 'الدخول بحساب جوجل لسا مش جاهز بهالنسخة، ادخل بالإيميل هسه':'Google sign-in is not ready in this version yet. Please sign in with email for now.',
 'ما لقيت حساب جوجل على هالجوال، ضيف حسابك من إعدادات الجوال وجرّب مرة ثانية':'No Google account found on this phone. Add one in the phone settings and try again.',
 'حبة':'piece','كرتونة':'carton','كيلو':'kg','علبة':'box','كيس':'bag','دزينة':'dozen'};
@@ -470,7 +470,7 @@ function render(){
   if(draft&&$('e_name')){EF.forEach((i,k)=>{if($(i)&&draft.v[k]!==undefined)$(i).value=draft.v[k]});if($('e_feat'))$('e_feat').checked=draft.f;if($('e_catw'))$('e_catw').style.display=draft.w||'none'}$('nav').innerHTML=nav();$('fab').innerHTML=fab();
   if(keep){const e=$(keep);if(e&&e.tagName==='INPUT'){e.focus();try{e.setSelectionRange(sel,sel)}catch(_){}}}
 }
-function go(v){S.view=v;S.msg='';if(v!=='cart')S.done=false;render();window.scrollTo(0,0);if(v==='admin')dxAuto()}
+function go(v){try{document.activeElement&&document.activeElement.blur()}catch(_){}S.view=v;S.msg='';if(v!=='cart')S.done=false;render();window.scrollTo(0,0);if(v==='admin')dxAuto()}
 
 // ---------- الأحداث ----------
 $('main').addEventListener('change',async e=>{if(e.target.id==='e_catsel'){$('e_catw').style.display=e.target.value==='__new'?'block':'none';return}
@@ -507,8 +507,10 @@ document.addEventListener('click',async e=>{
     return go(cartCount()?'cart':'account')}
   if(a==='login'||a==='signup'){
     const em=$('le').value.trim(),pw=$('lp').value;
+    try{document.activeElement&&document.activeElement.blur()}catch(_){}
     try{a==='login'?await signInWithEmailAndPassword(auth,em,pw):await createUserWithEmailAndPassword(auth,em,pw);return go(cartCount()?'cart':'account')}
-    catch(err){S.msg=T('تأكد من الإيميل وكلمة السر');return render()}}
+    catch(err){const c=String(err&&err.code||'');
+      S.msg=T(c.includes('email-already-in-use')?'هالإيميل إله حساب من قبل، اضغط دخول':c.includes('weak-password')?'كلمة السر لازم تكون 6 أحرف أو أكثر':c.includes('invalid-email')?'الإيميل مش مكتوب صح':c.includes('network')?'في مشكلة بالإنترنت، جرّب مرة ثانية':'تأكد من الإيميل وكلمة السر');return render()}}
   if(a==='logout'){await signOut(auth);return go('home')}
   if(a==='atab'){S.atab=id;S.msg='';S.eimg=undefined;if(id!=='edit')S.edit=null;return render()}
   if(a==='otab'){S.otab=id;return render()}
