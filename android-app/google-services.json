@@ -14,6 +14,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "531070643788-i06nuipehfhlsb155t51sln4p2rppsmk.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.natsheh.shop",
+            "certificate_hash": "16260d3c398bf44bb796f42f589f3c3bc9f3643a"
+          }
+        },
+        {
           "client_id": "531070643788-s6dq1fffasfku46hkob2hofkq8op765b.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
