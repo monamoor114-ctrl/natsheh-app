@@ -1,6 +1,7 @@
 package com.natsheh.shop;
 
 import android.app.AlertDialog;
+import android.content.Intent;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.print.PrintAttributes;
@@ -10,19 +11,45 @@ import android.webkit.JavascriptInterface;
 import android.webkit.JsResult;
 import android.webkit.WebView;
 import androidx.activity.OnBackPressedCallback;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+import com.google.android.gms.auth.api.signin.GoogleSignIn;
+import com.google.android.gms.auth.api.signin.GoogleSignInAccount;
+import com.google.android.gms.auth.api.signin.GoogleSignInClient;
+import com.google.android.gms.auth.api.signin.GoogleSignInOptions;
+import com.google.android.gms.common.api.ApiException;
+import org.json.JSONObject;
 import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.BridgeWebChromeClient;
 
 public class MainActivity extends BridgeActivity {
+  private ActivityResultLauncher<Intent> googleLauncher;
+  private GoogleSignInClient googleClient;
+
   @Override
   public void onCreate(Bundle savedInstanceState) {
     super.onCreate(savedInstanceState);
+    // دخول جوجل بالطريقة القديمة، احتياط إذا Credential Manager ما زبط
+    googleLauncher = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), r -> {
+      JSONObject out = new JSONObject();
+      try {
+        GoogleSignInAccount acc = GoogleSignIn.getSignedInAccountFromIntent(r.getData()).getResult(ApiException.class);
+        out.put("idToken", acc != null ? acc.getIdToken() : null);
+      } catch (ApiException e) {
+        try { out.put("code", e.getStatusCode()); out.put("message", String.valueOf(e.getMessage())); } catch (Exception ignored) {}
+      } catch (Exception e) {
+        try { out.put("code", -1); out.put("message", String.valueOf(e.getMessage())); } catch (Exception ignored) {}
+      }
+      final String js = "window.__natshehGoogleDone && window.__natshehGoogleDone(" + out.toString() + ")";
+      runOnUiThread(() -> getBridge().getWebView().evaluateJavascript(js, null));
+    });
     WebView webView = getBridge().getWebView();
     // لون كريمي بدل الأبيض لحد ما تفتح الصفحة
     webView.setBackgroundColor(Color.parseColor("#FFF3DA"));
 
     // طباعة سند الإخراج (أو حفظه PDF) من داخل التطبيق
     webView.addJavascriptInterface(new PrintBridge(), "AndroidPrint");
+    webView.addJavascriptInterface(new GoogleBridge(), "AndroidGoogle");
 
     // رسائل التأكيد بأزرار عربية بدل OK / Cancel
     webView.setWebChromeClient(new BridgeWebChromeClient(getBridge()) {
@@ -71,6 +98,28 @@ public class MainActivity extends BridgeActivity {
         PrintDocumentAdapter adapter = webView.createPrintDocumentAdapter(job);
         pm.print(job, adapter, new PrintAttributes.Builder().build());
       });
+    }
+  }
+
+  private GoogleSignInClient client() {
+    if (googleClient == null) {
+      int id = getResources().getIdentifier("default_web_client_id", "string", getPackageName());
+      GoogleSignInOptions gso = new GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
+        .requestIdToken(getString(id)).requestEmail().build();
+      googleClient = GoogleSignIn.getClient(this, gso);
+    }
+    return googleClient;
+  }
+
+  public class GoogleBridge {
+    @JavascriptInterface
+    public void signIn() {
+      runOnUiThread(() -> client().signOut().addOnCompleteListener(t -> googleLauncher.launch(client().getSignInIntent())));
+    }
+
+    @JavascriptInterface
+    public void signOut() {
+      runOnUiThread(() -> client().signOut());
     }
   }
 }

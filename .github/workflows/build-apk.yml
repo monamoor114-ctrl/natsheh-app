@@ -66,6 +66,7 @@ jobs:
           if [ -f google-services.json ]; then
             cp google-services.json android/app/google-services.json
             printf '\next {\n    rgcfaIncludeGoogle = true\n}\n' >> android/variables.gradle
+            printf '\ndependencies {\n    implementation "com.google.android.gms:play-services-auth:21.3.0"\n}\n' >> android/app/build.gradle
           fi
 
       - name: Apply native code, icons and splash

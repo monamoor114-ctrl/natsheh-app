@@ -228,10 +228,21 @@ if(NATIVE){document.documentElement.classList.add('native');
 async function googleSignIn(){
   if(!NATIVE)return signInWithPopup(auth,new GoogleAuthProvider());
   if(!(window.Capacitor.isPluginAvailable&&window.Capacitor.isPluginAvailable('FirebaseAuthentication')))throw {code:'native-google-off'};
-  const r=await window.Capacitor.Plugins.FirebaseAuthentication.signInWithGoogle({skipNativeAuth:true});
-  const tk=r&&r.credential&&r.credential.idToken;if(!tk)throw {code:'auth/internal-error'};
+  let tk=null;
+  try{const r=await window.Capacitor.Plugins.FirebaseAuthentication.signInWithGoogle({skipNativeAuth:true});tk=r&&r.credential&&r.credential.idToken}
+  catch(e){const m=String(e&&(e.message||e.code)||'');
+    // إذا Credential Manager فشل (مثل خطأ 16) بنجرب نافذة جوجل القديمة
+    if(!window.AndroidGoogle||/no credentials/i.test(m)||(/cancel/i.test(m)&&!/\[16\]|reauth/i.test(m)))throw e;
+    tk=await legacyGoogle()}
+  if(!tk)throw {code:'auth/internal-error'};
   return signInWithCredential(auth,GoogleAuthProvider.credential(tk));
 }
+function legacyGoogle(){return new Promise((res,rej)=>{
+  window.__natshehGoogleDone=o=>{window.__natshehGoogleDone=null;
+    if(o&&o.idToken)return res(o.idToken);
+    if(o&&o.code===12501)return rej({code:'auth/cancelled-popup-request',message:'cancelled'});
+    rej({code:'google-'+(o&&o.code),message:'Google ['+(o&&o.code)+'] '+((o&&o.message)||'')})};
+  try{window.AndroidGoogle.signIn()}catch(e){window.__natshehGoogleDone=null;rej(e)}})}
 
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -589,7 +600,7 @@ document.addEventListener('click',async e=>{
     try{a==='login'?await signInWithEmailAndPassword(auth,em,pw):await createUserWithEmailAndPassword(auth,em,pw);return go(cartCount()?'cart':'account')}
     catch(err){const c=String(err&&err.code||'');
       S.msg=T(c.includes('email-already-in-use')?'هالإيميل إله حساب من قبل، اضغط دخول':c.includes('weak-password')?'كلمة السر لازم تكون 6 أحرف أو أكثر':c.includes('invalid-email')?'الإيميل مش مكتوب صح':c.includes('network')?'في مشكلة بالإنترنت، جرّب مرة ثانية':'تأكد من الإيميل وكلمة السر');return render()}}
-  if(a==='logout'){await signOut(auth);return go('home')}
+  if(a==='logout'){try{window.AndroidGoogle&&window.AndroidGoogle.signOut()}catch(_){}await signOut(auth);return go('home')}
   if(a==='delacc'){if(!auth.currentUser||S.isAdmin)return;
     if(!confirm(T('أكيد بدك تحذف حسابك؟ ما بتقدر ترجعه. طلباتك القديمة بتضل محفوظة عند المؤسسة للحسابات.')))return;
     try{await deleteUser(auth.currentUser);Object.keys(localStorage).filter(k=>k.startsWith('f_')).forEach(k=>localStorage.removeItem(k));S.msg='';alert(T('انحذف حسابك.'));return go('home')}
