@@ -95,6 +95,7 @@ h3{margin:18px 16px 10px;font-size:17px;font-weight:800}
 .fl .chips{padding:0;flex-wrap:wrap;overflow:visible}
 .fln{display:block;color:var(--mut);font-size:12px;font-weight:700}
 .flr label.btn,.cimg label.btn{display:flex;align-items:center;justify-content:center}
+.apw{flex-wrap:wrap}.apw .aq{flex-basis:100%;display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}.apw.hid{opacity:.6}
 .hint{display:block;margin:0 16px 10px;color:var(--mut);font-size:13px;font-weight:500;line-height:1.6}
 .oc{margin:0 16px 12px;padding:14px;border-radius:16px;background:var(--card);border:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
 .oc .h{display:flex;justify-content:space-between;align-items:center;font-weight:800}
@@ -270,7 +271,7 @@ const cartCount=()=>Object.values(S.cart).reduce((a,b)=>a+b,0);
 // ---------- النكهات ----------
 const FL=p=>Array.isArray(p&&p.flavors)?p.flavors.filter(f=>f&&f.n):[];
 const FLon=p=>FL(p).filter(f=>!f.off);
-const soP=p=>!!(p&&p.soldOut)||(FL(p).length>0&&!FLon(p).length);
+const soP=p=>!!(p&&(p.soldOut||p.hide))||(FL(p).length>0&&!FLon(p).length);
 const ck=k=>{const i=k.indexOf('::');return i<0?{id:k,f:''}:{id:k.slice(0,i),f:k.slice(i+2)}};
 const okLine=k=>{const {id,f}=ck(k),p=byId(id);if(!p)return null;const on=FLon(p);if(f?!on.some(x=>x.n===f):FL(p).length)return null;return {p,f,id}};
 const flImg=(p,f)=>{const x=f&&FL(p).find(y=>y.n===f);return x&&x.img?{...p,img:x.img}:p};
@@ -326,11 +327,11 @@ function card(p){const so=soP(p),nf=FLon(p).length;
   return `<button class="card${so?' so':''}" data-act="open" data-id="${p.id}"><div class="img">${pimg(p)}${so?`<span class="tag so">${T('نفذ')}</span>`:(p.oldPrice>p.price?`<span class="tag">${T('عرض')}</span>`:'')}${!so&&p.left>0?`<span class="tag lw">${T('باقي')} ${p.left}</span>`:''}</div><b dir="auto">${esc(PN(p))}</b>${!so&&nf>1?`<small class="fln">${flCount(nf)}</small>`:''}<div><span class="pr">${fx(p.price)}</span>${un(p)}${p.oldPrice>p.price?`<span class="old">${fx(p.oldPrice)}</span>`:''}</div></button>`}
 
 const allCats=()=>[...new Set([...String(S.set.cl||'').split('\n').map(x=>x.trim()).filter(Boolean),...S.P.map(p=>p.cat).filter(Boolean)])];
-function cats(){return ['الكل','عروض',...new Set(S.P.map(p=>p.cat).filter(Boolean))]}
+function cats(){return ['الكل','عروض',...new Set(S.P.filter(p=>!p.hide).map(p=>p.cat).filter(Boolean))]}
 
 function vHome(){
   const feat=S.P.filter(p=>p.featured&&!soP(p));
-  let r=S.P.filter(p=>(S.cat==='الكل'||(S.cat==='عروض'?p.oldPrice>p.price:p.cat===S.cat))&&((p.name||'')+' '+(p.nameEn||'').toLowerCase()).includes(S.q.trim().toLowerCase()));
+  let r=S.P.filter(p=>!p.hide&&(S.cat==='الكل'||(S.cat==='عروض'?p.oldPrice>p.price:p.cat===S.cat))&&((p.name||'')+' '+(p.nameEn||'').toLowerCase()).includes(S.q.trim().toLowerCase()));
   const subL=(S.cat!=='الكل'&&S.cat!=='عروض')?subsOf(S.cat):[];
   if(S.sub&&!subL.some(x=>x.id===S.sub))S.sub='';
   if(S.sub)r=r.filter(p=>p.sub===S.sub);
@@ -348,7 +349,7 @@ function vHome(){
 
 const top=(t,back)=>`<div class="top">${back?`<button aria-label="${T('رجوع')}" data-act="go" data-id="${back}"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>`:''}${t}</div>`;
 
-function vProd(){const p=byId(S.pid);if(!p)return top(T('المنتج'),'home')+`<div class="empty">${T('المنتج غير متوفر')}</div>`;const so=soP(p),on=FLon(p);
+function vProd(){const p=byId(S.pid);if(!p||(p.hide&&!S.isAdmin))return top(T('المنتج'),'home')+`<div class="empty">${T('المنتج غير متوفر')}</div>`;const so=soP(p),on=FLon(p);
   if(on.length===1&&!S.fl)S.fl=on[0].n;if(S.fl&&!on.some(x=>x.n===S.fl))S.fl='';
   return `${top(T('تفاصيل المنتج'),'home')}<div class="big">${pimg(flImg(p,S.fl))}</div><div class="pd"><h2 dir="auto">${esc(PN(p))}</h2><span class="st${so?' so':p.left>0?' lw':''}">${so?T('نفذ'):p.left>0?(LANG==='en'?'Only '+p.left+' left':'باقي '+p.left+' بس'):T('متوفر')}</span>
   <div><span class="pr" style="font-size:24px">${fx(p.price)}</span>${un(p)}${p.oldPrice>p.price?`<span class="old" style="font-size:14px">${fx(p.oldPrice)}</span>`:''}</div>
@@ -436,7 +437,7 @@ function vAdmin(){
       ${open?`<div style="font-size:14px;border-top:1px solid var(--line);padding-top:8px"><b>أكثر ما اشترى:</b><br>${c.top.map(([n,q])=>esc(n)+' × '+q).join('<br>')}</div>`+c.orders.map(o=>`<div style="font-size:13px;border-top:1px solid var(--line);padding-top:8px"><div class="h"><small>${o.createdAt?new Date(o.createdAt.seconds*1000).toLocaleDateString('ar-JO'):''}</small><span class="pill ${ST[o.status][1]}">${ST[o.status][0]}</span></div>${o.items.map(i=>esc(i.name)+' × '+i.qty).join('، ')}<br><b>${fx(o.total)}</b></div>`).join(''):''}</div>`}).join(''):'<div class="empty">ما في زبائن بعد</div>');
   }
   if(S.atab==='products'){
-    body=`<div style="height:14px"></div>`+dxPanel()+(S.P.length?S.P.map(p=>S.dxFor===p.id?dxPicker(p):`<div class="ap"><div class="img">${pimg(p)}</div><div class="i"><b>${esc(p.name)}</b><br><span class="pr" style="font-size:13px">${fx(p.price)}</span> ${FL(p).length?`<span class="pill a">${FL(p).length===2?'نكهتين':FL(p).length+(FL(p).length<=10?' نكهات':' نكهة')}${FL(p).some(f=>f.off)?` (${FL(p).filter(f=>f.off).length} مخفية)`:''}</span> `:''}${p.soldOut?'<span class="pill c">نفذ</span>':p.left>0?`<span class="pill" style="background:#FDE7E4;color:#B42318">باقي ${p.left}</span>`:''}${S.isOwner?`<br>${p.daftarId?`<span class="lk">دفتر: ${esc(p.daftarName||'مربوط')}</span>`:'<span class="lk no">مش مربوط بدفتر</span>'}`:''}</div>${p.daftarId?`<b style="min-width:40px;text-align:center">${stockOf(p.id)??''}</b>`:`<input id="q_${p.id}" type="number" inputmode="numeric" min="0" value="${stockOf(p.id)??''}" aria-label="الكمية"><button class="btn s" data-act="saveq" data-id="${p.id}">حفظ</button>`}${S.isOwner?`<button class="btn s o" data-act="dxlink" data-id="${p.id}">ربط</button>`:''}<button class="btn s o" data-act="editp" data-id="${p.id}">تعديل</button></div>`).join(''):'<div class="empty">ما في منتجات، ضيف أول منتج</div>');
+    body=`<div style="height:14px"></div>`+dxPanel()+(S.P.length?S.P.map(p=>S.dxFor===p.id?dxPicker(p):`<div class="ap apw${p.hide?' hid':''}"><div class="img">${pimg(p)}</div><div class="i"><b>${esc(p.name)}</b><br><span class="pr" style="font-size:13px">${fx(p.price)}</span> ${FL(p).length?`<span class="pill a">${FL(p).length===2?'نكهتين':FL(p).length+(FL(p).length<=10?' نكهات':' نكهة')}${FL(p).some(f=>f.off)?` (${FL(p).filter(f=>f.off).length} مخفية)`:''}</span> `:''}${p.hide?'<span class="pill c">مخفي عن الزبائن</span> ':''}${p.soldOut?'<span class="pill c">نفذ</span>':p.left>0?`<span class="pill" style="background:#FDE7E4;color:#B42318">باقي ${p.left}</span>`:''}${S.isOwner?`<br>${p.daftarId?`<span class="lk">دفتر: ${esc(p.daftarName||'مربوط')}</span>`:'<span class="lk no">مش مربوط بدفتر</span>'}`:''}</div><div class="aq">${p.daftarId?`<b style="min-width:40px;text-align:center">${stockOf(p.id)??''}</b>`:`<input id="q_${p.id}" type="number" inputmode="numeric" min="0" value="${stockOf(p.id)??''}" aria-label="الكمية"><button class="btn s" data-act="saveq" data-id="${p.id}">حفظ</button>`}${S.isOwner?`<button class="btn s o" data-act="dxlink" data-id="${p.id}">ربط</button>`:''}<button class="btn s o" data-act="editp" data-id="${p.id}">تعديل</button><button class="btn s${p.hide?'':' o'}" data-act="hidep" data-id="${p.id}">${p.hide?'إظهار':'إخفاء'}</button></div></div>`).join(''):'<div class="empty">ما في منتجات، ضيف أول منتج</div>');
   }
   if(S.atab==='edit'){
     const p=S.edit?byId(S.edit):null;const v=(k,d='')=>esc(p?.[k]??d);
@@ -597,6 +598,7 @@ document.addEventListener('click',async e=>{
   if(a==='floff'){const f=efl()[+id];if(!f)return;f.off=!f.off;const cur=S.edit&&byId(S.edit);
     if(cur&&FL(cur).some(x=>x.n===f.n)){await updateDoc(doc(db,'products',cur.id),{flavors:FL(cur).map(x=>x.n===f.n?{...x,off:f.off}:x)});toast(f.off?'انخفت النكهة عن الزبائن':'رجعت النكهة للزبائن')}
     $('flw').innerHTML=flRows();return}
+  if(a==='hidep'){const p=byId(id);if(!p)return;await updateDoc(doc(db,'products',id),{hide:!p.hide});return toast(p.hide?'رجع الصنف للزبائن':'انخفى الصنف عن الزبائن')}
   if(a==='flrm'){const f=efl()[+id];if(f)f.img='';$('flw').innerHTML=flRows();return}
   if(a==='cadd'){try{document.activeElement&&document.activeElement.blur()}catch(_){}
     const isSub=id==='sub',n=($(isSub?'c_name':'b_name').value||'').trim();if(!n)return toast(isSub?'اكتب اسم القسم الفرعي':'اكتب اسم الماركة');
