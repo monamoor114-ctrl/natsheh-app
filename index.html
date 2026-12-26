@@ -74,7 +74,7 @@ h3{margin:18px 16px 10px;font-size:17px;font-weight:800}
 .sw input{width:22px;height:22px;accent-color:var(--mar)}
 .sum{margin:14px 16px 0;padding:12px 14px;border-radius:12px;background:var(--tint);display:flex;justify-content:space-between;align-items:center;font-weight:700}
 .sum b{font-size:20px;color:var(--mar)}
-.msg{margin:10px 16px 0;color:#B42318;font-size:14px;min-height:20px}
+.msg{margin:10px 16px 0;color:#B42318;font-size:14px;min-height:20px;overflow-wrap:anywhere}
 .empty,.done{text-align:center;padding:60px 24px;color:var(--mut);font-size:16px}
 .done b{display:block;font-size:22px;color:var(--tx);margin-bottom:8px}
 .pad{padding:0 16px}
@@ -242,7 +242,7 @@ function legacyGoogle(){return new Promise((res,rej)=>{
     if(o&&o.idToken)return res(o.idToken);
     if(o&&o.code===12501)return rej({code:'auth/cancelled-popup-request',message:'cancelled'});
     let fp='';try{fp=window.AndroidGoogle.signerSha1()}catch(_){}
-    rej({code:'google-'+(o&&o.code),message:'Google ['+(o&&o.code)+'] '+((o&&o.message)||'')+(fp?' | SHA-1: '+fp:'')})};
+    rej({code:'google-'+(o&&o.code),sha:fp,message:'Google ['+(o&&o.code)+'] '+((o&&o.message)||'')+(fp?' | SHA-1: '+fp:'')})};
   try{window.AndroidGoogle.signIn()}catch(e){window.__natshehGoogleDone=null;rej(e)}})}
 
 const $=id=>document.getElementById(id);
@@ -592,6 +592,7 @@ document.addEventListener('click',async e=>{
     catch(err){const c=String((err&&(err.code||err.message))||'');
       if(c==='native-google-off'){S.msg=T('الدخول بحساب جوجل لسا مش جاهز بهالنسخة، ادخل بالإيميل هسه');return render()}
       if(NATIVE&&/cancel|12501|popup-closed/i.test(c))return;
+      if(/^google-/.test(c)){S.msg=T('صار خطأ: ')+c+(err.sha?' | SHA-1: '+err.sha:'');return render()}
       if(NATIVE&&/no credentials/i.test(c)){S.msg=T('ما لقيت حساب جوجل على هالجوال، ضيف حسابك من إعدادات الجوال وجرّب مرة ثانية');return render()}
       throw err}
     return go(cartCount()?'cart':'account')}
