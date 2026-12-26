@@ -2,6 +2,11 @@ package com.natsheh.shop;
 
 import android.app.AlertDialog;
 import android.content.Intent;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
+import android.content.pm.Signature;
+import android.os.Build;
+import java.security.MessageDigest;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.print.PrintAttributes;
@@ -120,6 +125,31 @@ public class MainActivity extends BridgeActivity {
     @JavascriptInterface
     public void signOut() {
       runOnUiThread(() -> client().signOut());
+    }
+
+    // بصمة SHA-1 للتوقيع اللي التطبيق منصّب فيه (للتشخيص)
+    @JavascriptInterface
+    public String signerSha1() {
+      try {
+        Signature[] sigs;
+        if (Build.VERSION.SDK_INT >= 28) {
+          PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), PackageManager.GET_SIGNING_CERTIFICATES);
+          sigs = pi.signingInfo.hasMultipleSigners() ? pi.signingInfo.getApkContentsSigners() : pi.signingInfo.getSigningCertificateHistory();
+        } else {
+          sigs = getPackageManager().getPackageInfo(getPackageName(), PackageManager.GET_SIGNATURES).signatures;
+        }
+        StringBuilder all = new StringBuilder();
+        for (Signature sg : sigs) {
+          byte[] d = MessageDigest.getInstance("SHA-1").digest(sg.toByteArray());
+          StringBuilder h = new StringBuilder();
+          for (int i = 0; i < d.length; i++) { if (i > 0) h.append(':'); h.append(String.format("%02X", d[i])); }
+          if (all.length() > 0) all.append(" / ");
+          all.append(h);
+        }
+        return all.toString();
+      } catch (Exception e) {
+        return "?";
+      }
     }
   }
 }

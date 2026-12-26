@@ -241,7 +241,8 @@ function legacyGoogle(){return new Promise((res,rej)=>{
   window.__natshehGoogleDone=o=>{window.__natshehGoogleDone=null;
     if(o&&o.idToken)return res(o.idToken);
     if(o&&o.code===12501)return rej({code:'auth/cancelled-popup-request',message:'cancelled'});
-    rej({code:'google-'+(o&&o.code),message:'Google ['+(o&&o.code)+'] '+((o&&o.message)||'')})};
+    let fp='';try{fp=window.AndroidGoogle.signerSha1()}catch(_){}
+    rej({code:'google-'+(o&&o.code),message:'Google ['+(o&&o.code)+'] '+((o&&o.message)||'')+(fp?' | SHA-1: '+fp:'')})};
   try{window.AndroidGoogle.signIn()}catch(e){window.__natshehGoogleDone=null;rej(e)}})}
 
 const $=id=>document.getElementById(id);
