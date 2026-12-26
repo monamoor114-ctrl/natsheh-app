@@ -262,7 +262,7 @@ const EN={'د.أ':'JOD','أهلاً بك في':'Welcome to','مؤسسة النت
 'جديد':'New','قيد التجهيز':'Preparing','تم التوصيل':'Delivered','ملغي':'Cancelled','طلباتي':'My orders','ملاحظة: ':'Note: ','اطلب نفس الطلب':'Order again','ما في طلبات بعد':'No orders yet',
 'حسابي':'Account','ما سجلت دخول':'You are not signed in','لوحة التحكم':'Control panel','تسجيل الخروج':'Sign out','حذف حسابي':'Delete my account','سياسة الخصوصية':'Privacy policy','أكيد بدك تحذف حسابك؟ ما بتقدر ترجعه. طلباتك القديمة بتضل محفوظة عند المؤسسة للحسابات.':'Delete your account? This cannot be undone. Your past orders stay with the store for its accounting records.','انحذف حسابك.':'Your account was deleted.','لأمان حسابك: اطلع وادخل من جديد، وبعدين اضغط حذف حسابي مرة ثانية':'For your security, sign out and sign in again, then tap Delete my account again.','ما زبط الحذف، جرّب مرة ثانية':'Could not delete the account, please try again.','الرئيسية':'Home','التحكم':'Admin',
 'واتساب':'WhatsApp','اتصال':'Call','تواصل معنا':'Contact us','مرحباً، بدي أستفسر':'Hello, I have a question','اللغة':'Language',
-'تعذر تحميل المنتجات':'Could not load products','هالمنتجات غير متوفرة حالياً':'These products are not available now','صار خطأ: ':'Something went wrong: ',
+'تعذر تحميل المنتجات':'Could not load products','هالمنتجات غير متوفرة حالياً':'These products are not available now','صار خطأ: ':'Something went wrong: ','ما زبط الدخول بحساب جوجل، جرّب مرة ثانية أو ادخل بالإيميل':'Google sign-in did not work. Please try again or sign in with email.',
 'تأكد من الإيميل وكلمة السر':'Check your email and password','هالإيميل إله حساب من قبل، اضغط دخول':'This email already has an account. Tap Sign in.','كلمة السر لازم تكون 6 أحرف أو أكثر':'Password must be at least 6 characters','الإيميل مش مكتوب صح':'The email is not written correctly','في مشكلة بالإنترنت، جرّب مرة ثانية':'Network problem, please try again','عبّي الاسم والهاتف والعنوان':'Please fill in name, phone and address',
 'الدخول بحساب جوجل لسا مش جاهز بهالنسخة، ادخل بالإيميل هسه':'Google sign-in is not ready in this version yet. Please sign in with email for now.',
 'ما لقيت حساب جوجل على هالجوال، ضيف حسابك من إعدادات الجوال وجرّب مرة ثانية':'No Google account found on this phone. Add one in the phone settings and try again.',
@@ -592,7 +592,7 @@ document.addEventListener('click',async e=>{
     catch(err){const c=String((err&&(err.code||err.message))||'');
       if(c==='native-google-off'){S.msg=T('الدخول بحساب جوجل لسا مش جاهز بهالنسخة، ادخل بالإيميل هسه');return render()}
       if(NATIVE&&/cancel|12501|popup-closed/i.test(c))return;
-      if(/^google-/.test(c)){S.msg=T('صار خطأ: ')+c+(err.sha?' | SHA-1: '+err.sha:'');return render()}
+      if(/^google-/.test(c)){console.warn('google sign-in',c,err.sha||'');S.msg=T('ما زبط الدخول بحساب جوجل، جرّب مرة ثانية أو ادخل بالإيميل')+' ('+c+')';return render()}
       if(NATIVE&&/no credentials/i.test(c)){S.msg=T('ما لقيت حساب جوجل على هالجوال، ضيف حسابك من إعدادات الجوال وجرّب مرة ثانية');return render()}
       throw err}
     return go(cartCount()?'cart':'account')}
